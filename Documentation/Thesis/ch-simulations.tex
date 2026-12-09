@@ -1,0 +1,604 @@
+\ProvidesFile{ch-simulations.tex}[2026-11-18 simulations chapter]
+
+
+\chapter{SIMULATIONS AND RESULTS}
+\label{ch:simulations}
+
+This chapter applies the search of Section~\ref{sec:bo} to three illuminators in different orbital regimes: GPS in medium Earth orbit, MUOS in geosynchronous orbit, and Starlink in low Earth orbit. The three tests share the chief, the scoring-ring layout, the resolvable-fraction cutoff, the excess path of the overlap ring, the catalog rule, the initial-design method, and the Orekit refinement. Those phrases are defined in the next section, because none of them is a delay--Doppler map. The remaining tunable parameters---the relative-distance bounds \(d_{\mathrm{lo}}\) and \(d_{\mathrm{hi}}\), the number of starts, the number of improvement steps, and the expected-improvement margin \(\xi\)---are chosen for each transmitter, so the same algorithm is shown under three different allocations.
+
+GPS is the reference: eight starts, twenty feasible draws, twenty improvement steps at $\xi=0$, and a $50~\mathrm{km}$ distance cap with no minimum. MUOS and Starlink are variations of that allocation. MUOS has a small catalog, so one start spends a long improvement loop inside a tighter box and a $1~\mathrm{km}$ floor, with part of that loop drawn uniformly so the surrogate can be compared with the compliance field. Starlink has a large catalog and a compliance field that stays high across the GPS box, so the screen opens the cap to $80~\mathrm{km}$, doubles the number of starts, and shortens the improvement loop. The three walkthroughs that follow are written to be read against one another: the GPS bands, the MUOS floor and the mapped surrogate, and the Starlink along-track cluster are the result of those choices.
+
+\section{Shared parameters}
+\label{sec:sim-common}
+
+The chief is CYGNSS Satellite~1 (CYG01), a flight GNSS-R receiver in low Earth orbit. Its mean semimajor axis is $6793.955~\mathrm{km}$. That orbit is treated as given by the science mission; only the deputy's relative state is searched.
+
+The names in the chapter opening are these four choices. The scoring-ring layout is one ring on each delay bin out to three chips, the set used to compute the resolvable fraction \(R(\sigma)\). It is a geometric model of where ambiguous pairs sit. It is not a delay--Doppler map, which is a plot of reflected power against delay and Doppler. The resolvable-fraction cutoff is the value of \(R\) that a formation must reach before a specular point counts as resolved; that value is read off \(R(\sigma)\) as a minimum \(\sigma\). The excess path of the overlap ring is \(\tau_{\mathrm{gz}}\), the path that sets the iso-delay boundary inside the glistening zone. The catalog rule is the incidence-angle and sampling test that decides which specular points enter the count.
+
+CYGNSS delay--Doppler maps sample delay in quarter-chip bins of the GPS L1 C/A code~\cite{Gleason2019CYGNSSL1}. One chip is one period of that ranging code. The same fraction and the same window are used for every illuminator: $\alpha_\tau=1/4$, and the resolvable fraction counts every delay bin out to three chips, so $N_b=12$. The physical delay bin is then $\delta_\tau=\alpha_\tau c/B$ of the signal being scored, so a GPS bin is $73.3~\mathrm{m}$, a MUOS bin is $19.5~\mathrm{m}$, and a Starlink bin, at an occupied bandwidth of $240~\mathrm{MHz}$, is $0.312~\mathrm{m}$.
+
+The formation is counted as resolving a pair when the signal-portable deputy delay gradient reaches a cutoff read from the resolvable fraction of equation~\eqref{eq:ddgi-R},
+\begin{equation}
+R(\sigma)
+=
+\frac{\displaystyle\sum_{k=1}^{N_b}\sqrt{k}\,
+\sqrt{\max\bigl(0,\,1-1/(8k\sigma^{2})\bigr)}}
+{\displaystyle\sum_{k=1}^{N_b}\sqrt{k}}.
+\end{equation}
+The shared window is three chips at the quarter-chip bin, so $N_b=12$ and the sum runs over $k=1,\dots,12$. The bin weights are $\sqrt{1}$ through $\sqrt{12}$:
+\begin{equation}
+R(\sigma)
+=
+\frac{\displaystyle\sum_{k=1}^{12}\sqrt{k}\,
+\sqrt{\max\bigl(0,\,1-1/(8k\sigma^{2})\bigr)}}
+{\sqrt{1}+\sqrt{2}+\cdots+\sqrt{12}}.
+\end{equation}
+The denominator is $29.249$. The outer bin is the first to resolve, and no pair resolves below $\sigma=1/\sqrt{8N_b}=1/\sqrt{96}\approx 0.102$. The required resolvable fraction is $R=0.90$, read from the curve in Figure~\ref{fig:sigddgi-R}. Substituting $\sigma=0.371$ makes every bin contribute, and the twelve weighted terms are $0.3031$, $1.0449$, $1.4463$, $1.7584$, $2.0228$, $2.2565$, $2.4682$, $2.6631$, $2.8446$, $3.0153$, $3.1768$, and $3.3304$. They sum to $26.330$, so
+\begin{equation}
+R(0.371)=\frac{26.330}{29.249}=0.900.
+\end{equation}
+The searches reported in this chapter were scored at $\sigma_{\min}=0.338$. On this sum that value is $R(0.338)=0.873$, with the first bin still silent. Compliance in equation~\eqref{eq:C} is the fraction of viable specular points with $\sigma\ge\sigma_{\min}$ that also pass the overlap condition.
+
+
+The glistening zone is the illuminated patch set by the slope distribution of the surface, so its size does not follow the illuminator bandwidth. The overlap ring is a boundary drawn inside that patch. CYGNSS records reflected power out to three chips of GPS L1 C/A, and that recorded window is the excess path used for every fleet,
+\begin{equation}
+\tau_{\mathrm{gz}}=3\ell_{\mathrm{GPS}}=\frac{3c}{1.023~\mathrm{Mcps}}\approx 879~\mathrm{m}.
+\end{equation}
+The overlap parameter is $\alpha=1$, so a specular point is kept when the estimated deputy specular point lies inside that ring.
+
+The catalog rule admits a specular point when the transmitter and receiver incidence angles are at most \(60^\circ\). Samples are taken at \(\Delta t=300~\mathrm{s}\), the cadence of the CYGNSS L1 products. Each fleet is scored on its own repeating space track, Section~\ref{sec:time-span}, with closure \(\varepsilon=0.002\). The resulting window length \(N_c\) depends on the fleet and is stated with that test.
+
+GPS uses eight starts, with sampler seeds $3$, $5$, $13$, $17$, $29$, $47$, $53$, and $59$. MUOS uses seed $3$, the first of those eight. Starlink uses the GPS eight and eight more: $7$, $11$, $19$, $23$, $31$, $37$, $41$, and $43$. The extra Starlink seeds exist only because that screen uses sixteen starts. A seed is the integer passed to the scrambled Halton sampler that draws one start's initial designs. The integers are distinct small primes, and the sampler uses the seed only to choose those designs. One start is one search: twenty feasible Halton designs inside $\mathcal{F}$, then that start's expected-improvement queries, all on one Gaussian process. The hundreds of evaluated designs are the queries inside these few starts. The initial design of each start is a scrambled Halton sequence, rejected against $\mathcal{F}$. On GPS and Starlink a uniform draw in $\mathcal{F}$ is used when an expected-improvement proposal leaves that set. MUOS also schedules $35\%$ of its improvement steps as uniform draws in $\mathcal{F}$.
+
+The highest-scoring screen design is refined under Orekit as in Section~\ref{sec:refine}. That loop is the same for every fleet: a local box of width $0.1$ times the global sampling envelope, eight initial designs, and $24$ expected-improvement steps at $\xi=0$. After the search, a slice of analytic $C$ in the $(\delta\lambda,\delta i_y)$ plane is evaluated on the same screen designs as a check that those designs landed where $C$ is high. That slice is not part of the search.
+
+\section{How the three searches differ}
+\label{sec:sim-design}
+
+Table~\ref{tab:sim-knobs} collects the tunable parameters that change. The GPS column is the reference allocation. Each fleet keeps the twenty-point Halton design and changes the box $\mathcal{F}$ and the way the remaining evaluations are spent. GPS uses $320$ screen evaluations. MUOS uses $200$ on a single start. Starlink uses $480$, allocated as extra starts.
+
+\begin{table}[H]
+    \centering
+        \caption{Tunable parameters that change with the illuminator. GPS is the reference allocation. Each fleet keeps the twenty-point Halton design and changes the relative-distance box and the screen budget. The uniform fraction is the share of improvement steps drawn uniformly in $\mathcal{F}$. Catalog sizes are the analytic windows of Sections~\ref{sec:sim-gps}--\ref{sec:sim-starlink}.}
+    \label{tab:sim-knobs}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+         & GPS & MUOS & Starlink \\
+        \midrule
+        Regime & MEO & GEO & LEO \\
+        Delay bin $\delta_\tau$ & $73.3~\mathrm{m}$ & $19.5~\mathrm{m}$ & $0.312~\mathrm{m}$ \\
+        Repeating track $N_c$ & $85$ & $139$ & $72$ \\
+        Catalog size $N$ & $9809$ & $3856$ & $164378$ \\
+        Lower bound $d_{\mathrm{lo}}$ & $0$ & $1~\mathrm{km}$ & $0$ \\
+        Upper bound $d_{\mathrm{hi}}$ & $50~\mathrm{km}$ & $40~\mathrm{km}$ & $80~\mathrm{km}$ \\
+        Starts & $8$ & $1$ & $16$ \\
+        Initial designs & $20$ & $20$ & $20$ \\
+        Improvement steps & $20$ & $180$ & $10$ \\
+        Margin $\xi$ & $0$ & $0.1$ & $0$ \\
+        Uniform fraction & $0$ & $0.35$ & $0$ \\
+        Screen evaluations & $320$ & $200$ & $480$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+The distance box is the first difference. Figure~\ref{fig:bo-distance} is a GPS screen: compliance is expected to be higher when the maximum relative distance is $20$ to $30~\mathrm{km}$ and tail off as that maximum approaches $50~\mathrm{km}$. Imposing a maximum distance at $50~\mathrm{km}$ should set a bound on the optimization space without eliminating potential solutions. The MUOS test will run with a cap of $40~\mathrm{km}$, slightly more restrictive than the GPS run. In addition, a minimum distance constraint will be set to prevent the deputy from coming within $1~\mathrm{km}$ of the chief, representing a margin of safety for collision avoidance. Starlink compliance stays high out to $50~\mathrm{km}$. Its cap is therefore raised to $80~\mathrm{km}$ so the screen can keep designs across that larger high-$C$ set.
+
+The MUOS floor of $d_{\mathrm{lo}}=1~\mathrm{km}$ is the other bound on $\mathcal{F}$. GPS and Starlink leave $d_{\mathrm{lo}}=0$, so a design may come arbitrarily close to the chief. On the GPS screen that freedom is used: the winning start in Table~\ref{tab:sim-starts} has $d_{\min}=0.53~\mathrm{km}$. The MUOS screen rejects any draw closer than $1~\mathrm{km}$. The Orekit loop that follows is local to the screen seed, and the trajectory it returns is reported with that design in Section~\ref{sec:sim-muos}.
+
+The screen budget is the second difference, and it follows the cost of one evaluation. MUOS has five geosynchronous transmitters, so the analytic catalog on its repeating track holds a few thousand specular points and each draw is cheap. The screen therefore uses one start and spends $180$ improvement steps after the twenty-point Halton design. Of those $180$, $35\%$ are drawn uniformly in $\mathcal{F}$ and the rest maximize expected improvement at $\xi=0.1$. The uniform draws and the margin keep the surrogate informed across the box, so the posterior at the end can be set next to a slice of analytic $C$. Starlink has more than $10^{5}$ viable specular points per evaluation. Extra improvement steps on a single start are expensive there, and the compliance field is already high after the Halton design. The screen therefore doubles the number of starts to sixteen, each with only ten improvement steps at $\xi=0$. The $480$ Starlink evaluations map $\mathcal{F}$; local polish is left to the shared Orekit loop. GPS sits between those two: twenty improvement steps at $\xi=0$ are enough for the two-band landscape of Figure~\ref{fig:bo-distance}, and eight starts are enough to land in both bands.
+
+Those choices are what the later figures are for. The GPS walkthrough shows a two-band field inside a $50~\mathrm{km}$ box, a winner found during the improvement loop, and a flat cross-track ellipse that comes within a kilometer of the chief. The MUOS walkthrough uses one start in a smaller box with a floor. The long loop samples both sides of the chief ground track, the expected-improvement queries settle in the southern band, and the finished surrogate is compared with the analytic slice. The Starlink walkthrough uses a larger box and more starts. The winner is an along-track offset found in the Halton design; the short improvement loop does not beat it, and Orekit is the loop that polishes. Section~\ref{sec:sim-compare} reads those three outcomes side by side.
+
+\section{Medium Earth orbit: GPS}
+\label{sec:sim-gps}
+
+\subsection{Configuration}
+\label{sec:sim-case}
+
+GPS transmits L1 C/A at $1.023~\mathrm{Mcps}$, so the shared quarter-chip layout gives a delay bin of $73.3~\mathrm{m}$. The repeating track for this chief is $N_c=85$ chief orbits, equal to $11$ GPS orbits (median GPS period $11.966~\mathrm{h}$, closure $0.033\%$), about $5.48$~days. That window is the shortest of the three in terms of transmitter orbits and the middle of the three in catalog size.
+
+This GPS search is the reference allocation of Table~\ref{tab:sim-knobs}: eight starts, $20$ feasible quasi-Monte Carlo designs, and $20$ improvement steps at $\xi=0$, with $d_{\mathrm{hi}}=50~\mathrm{km}$ and $d_{\mathrm{lo}}=0$. The $50~\mathrm{km}$ cap is the decay in Figure~\ref{fig:bo-distance}. The two-band structure of $C$ is the reason eight starts are used: a single start can lock onto one sign of $\delta i_y$, and eight independent Halton sequences are enough to occupy both sides of the chief ground track. Twenty feasible draws map $\mathcal{F}$ before the improvement steps exploit, and twenty expected-improvement queries at $\xi=0$ are enough for that landscape to climb from the Halton design into a band and then sit there. MUOS keeps this twenty-point design and spends the rest of a single start on mapping its box. Starlink keeps the twenty-point design, adds starts, and shortens the improvement loop.
+
+\subsection{Where the search went}
+\label{sec:sim-search}
+
+Figure~\ref{fig:sim-search} is the record of the screen. Each point is one evaluation, drawn at its $(\delta\lambda,\delta i_y)$ and colored by its own $C$. The initial designs cover the $50~\mathrm{km}$ distance-feasible set. The improvement steps then gather in two bands, near $\delta i_y\approx +22~\mathrm{km}$ and near $\delta i_y\approx -29~\mathrm{km}$, with only a small along-track offset. The eight starts occupy both signs of $\delta i_y$. The expected-improvement queries leave the Halton cloud and sit in a band. The best screen design, marked by the star, is in the southern band at $\delta i_y=-29.52~\mathrm{km}$. It was not among the initial designs.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\linewidth]{sim_cyg01_search.png}
+    \caption{Every evaluation of the CYG01--GPS screen in the $(\delta\lambda,\delta i_y)$ plane. Color is the analytic compliance of that design. The star is the best screen design, $C=0.941$, found by an expected-improvement query.}
+    \label{fig:sim-search}
+\end{figure}
+\FloatBarrier
+
+Table~\ref{tab:sim-starts} lists the best design of each start. All eight of those designs were expected-improvement queries, so each start improved on its initial design. The scores lie between $0.904$ and $0.941$, a spread of $0.037$. That spread is wider than the MUOS and Starlink tables because the GPS delay bin is the coarsest of the three, so $\sigma$ sits nearest $\sigma_{\min}=0.338$ and a few kilometers of $\delta i_y$ still move a start across the cutoff. The eccentricity components stay small: $\lvert\delta e_x\rvert$ and $\lvert\delta e_y\rvert$ are at most $1.1\times 10^{-3}$. Both signs of $\delta i_y$ appear. On the manifold of equation~\eqref{eq:map-manifold}, $\delta i_y$ sets the cross-track amplitude, so the two bands are the two sides of the chief ground track. Negating the whole design mirrors the relative orbit; both signs of $\delta i_y$ produce the same absolute look difference in $\sigma$. With $d_{\mathrm{lo}}=0$, the winning start itself reaches $d_{\min}=0.53~\mathrm{km}$. That row is the keep-out the MUOS test will enforce.
+
+\begin{table}[H]
+    \centering
+        \caption{Best analytic design of each CYG01--GPS start, ordered by compliance $C$. The seed column is the Halton sampler seed of that start. $\delta\lambda$ is the relative mean longitude and $\delta i_y$ is the cross-track component. $d_{\min}$ and $d_{\max}$ are the minimum and maximum relative distance over one averaged relative cycle. Every row is an expected-improvement query. The start with sampler seed $13$, the first row, supplied the design passed to Orekit.}
+    \label{tab:sim-starts}
+    \begin{tabular}{@{}rrrrrr@{}}
+        \toprule
+        Seed & $C$ & $\delta\lambda$ [km] & $\delta i_y$ [km] & $d_{\min}$ [km] & $d_{\max}$ [km] \\
+        \midrule
+        13 & 0.9410 & $+2.11$ & $-29.52$ & 0.53 & 29.63 \\
+        3  & 0.9392 & $-2.16$ & $-28.37$ & 2.41 & 29.02 \\
+        59 & 0.9319 & $+3.08$ & $-25.05$ & 6.46 & 26.72 \\
+        53 & 0.9313 & $+2.46$ & $-24.66$ & 1.77 & 25.41 \\
+        29 & 0.9224 & $+10.65$ & $+21.73$ & 6.73 & 28.17 \\
+        47 & 0.9216 & $-4.49$ & $+22.39$ & 6.44 & 27.41 \\
+        5  & 0.9215 & $-15.69$ & $+22.46$ & 10.47 & 28.99 \\
+        17 & 0.9037 & $+7.18$ & $-18.22$ & 7.42 & 28.40 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+Figure~\ref{fig:sim-heatmap} places the same evaluations on a slice of analytic $C$ at the refined eccentricity, $(\delta e_x,\delta e_y)=(-6.48\times 10^{-5},\,-4.67\times 10^{-6})$. Gray cells fail the relative-distance constraint ($648$ of $900$ cells are feasible). On the feasible cells, $C$ runs from $0$ to $0.941$, with mean $0.661$. That mean is the lowest of the three tests because of the trough at small $\delta i_y$: along $\lvert\delta i_y\rvert<4~\mathrm{km}$ the mean is $0.054$ and the maximum is $0.213$. A Halton draw that lands near the chief ground track scores well below $R=0.90$, and the screen has to walk that draw out in $\delta i_y$ before $C$ saturates. The high values form the same two cross-track bands the search found, reaching $0.941$ near $\lvert\delta i_y\rvert\approx 29~\mathrm{km}$. The value of the field at the refined $(\delta\lambda,\delta i_y)$ is $0.9413$, at the top of this slice. The star's annotation $C=0.941$ is the Orekit score of that design.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{sim_cyg01_heatmap.png}
+    \caption{Analytic compliance in the $(\delta\lambda,\delta i_y)$ plane at the refined eccentricity, with the CYG01 screen evaluations overlaid. Gray cells exceed $d_{\mathrm{hi}}=50~\mathrm{km}$. The star is the refined design; its label is the Orekit score.}
+    \label{fig:sim-heatmap}
+\end{figure}
+\FloatBarrier
+
+The search figures are drawn in $(\delta\lambda,\delta i_y)$ because that is the plane in which $C$ is organized at the eccentricities the optimizer returns. Figure~\ref{fig:sim-heatmap-ecc} is the same CYG01--GPS slice at a higher eccentricity, $\delta e_x=0.002$ and $\delta e_y=0$. That magnitude is about thirty times the refined $\lvert\delta e\rvert$, and the in-plane ellipse it draws has an along-track amplitude $2a_c\lvert\delta e_x\rvert\approx 27~\mathrm{km}$. The eccentricity ellipse already uses part of the $d_{\mathrm{hi}}=50~\mathrm{km}$ budget, so the feasible set shrinks to $364$ of the $900$ cells. The compliance field changes with it. At the refined eccentricity the line $\delta i_y\approx 0$ is a trough: in-plane motion is small, and look difference has to come from cross-track amplitude. At $\delta e_x=0.002$ that trough fills in, because the larger in-plane ellipse supplies look difference even when $\delta i_y$ is small, the peak in the cross-track bands falls to $C=0.891$, and the refined $(\delta\lambda,\delta i_y)$ scores $0.858$ on this slice. Eccentricity moves the level of $C$ and spends distance budget, but the designs in Table~\ref{tab:sim-starts} have $\lvert\delta e\rvert$ of order $10^{-4}$ to $10^{-3}$. In that range the variation that locates the optimum is the cross-track amplitude $\delta i_y$, with a weaker dependence on $\delta\lambda$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{sim_cyg01_heatmap_ecc.png}
+    \caption{Analytic compliance of the CYG01--GPS case in the $(\delta\lambda,\delta i_y)$ plane at two fixed eccentricities. Gray cells exceed $d_{\mathrm{hi}}=50~\mathrm{km}$. The star marks the refined design's $(\delta\lambda,\delta i_y)$ on each slice; it is not a second search.}
+    \label{fig:sim-heatmap-ecc}
+\end{figure}
+\FloatBarrier
+
+\subsection{Acquisition}
+\label{sec:sim-acq}
+
+Figure~\ref{fig:sim-convergence} shows the best $C$ within each start against the evaluation index. The shaded interval is the initial design of $20$ points. The best initial design in the whole screen is $C=0.918$, on seed $3$. The winning start is seed $13$. Its Halton design already sits in the southern band, $C=0.917$ at $\delta i_y=-29.61~\mathrm{km}$ on the first draw, and the improvement steps then raise it in place: $0.926$ on the second expected-improvement query, $0.936$ on the fourth, $0.940$ on evaluation $29$, and $0.9410$ on evaluation $37$. The last two improvement steps do not exceed that design. The climb is still moving at the eighteenth of twenty queries, so this allocation uses the loop it was given. MUOS will give one start $180$ improvement steps, with $35\%$ of them drawn uniformly, because those queries are cheap and because that screen is there to map the field. Starlink will use ten because its Halton design is already near the top of the axis. That design is the first row of Table~\ref{tab:sim-starts}. The other starts also rise after the shaded interval, and the spread of their final scores is $0.037$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{sim_cyg01_convergence.png}
+    \caption{Best compliance so far for each of the eight CYG01--GPS starts. The shaded region is the quasi-Monte Carlo initial design. Seed $13$ is the start passed to Orekit; its best design appears after the shaded interval.}
+    \label{fig:sim-convergence}
+\end{figure}
+\FloatBarrier
+
+Figure~\ref{fig:sim-ei} is the Gaussian-process surrogate of that winning start, sliced in $(\delta\lambda,\delta i_y)$ at the eccentricity of the incumbent. The left column is the state after the $20$ initial designs, when the incumbent is $C=0.917$ in the southern band. The next query, the open circle, is not that incumbent. It lies farther out in cross-track, near $\delta i_y=-36~\mathrm{km}$, where the surrogate still predicts a gain, and that query scores only $0.856$. The following improvement steps move back into the high band and past the initial design. The right column is the state before the last expected-improvement step, when the incumbent is $C=0.941$ and the next query has settled beside it in the same band. Blank cells are those that violate $d_{\mathrm{hi}}$. All $160$ improvement steps in the screen were expected-improvement queries.
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{sim_cyg01_ei.png}
+    \caption{Surrogate of the winning start (seed $13$) in the $(\delta\lambda,\delta i_y)$ plane, at the incumbent eccentricity. Top row: posterior mean of $C$. Bottom row: expected improvement with $\xi=0$. Left: after the initial design, the next query leaves the incumbent. Right: before the last improvement step, the next query lies in the southern band at the incumbent $C=0.941$.}
+    \label{fig:sim-ei}
+\end{pagefigure}
+\FloatBarrier
+
+\subsection{Refined relative motion}
+\label{sec:sim-traj}
+
+Orekit refinement stays in the southern band and makes a small along-track correction. The screen seed was $\delta\lambda=+2.11~\mathrm{km}$, $\delta i_y=-29.52~\mathrm{km}$, with analytic $C=0.9410$ and Orekit $C=0.9392$. Inside the local box the highest Orekit score is an expected-improvement design,
+\begin{equation}
+\begin{aligned}
+\delta\lambda &= +1.361~\mathrm{km}, &
+\delta i_y &= -28.967~\mathrm{km}, \\
+\delta e_x &= -6.48\times 10^{-5}, &
+\delta e_y &= -4.67\times 10^{-6}.
+\end{aligned}
+\label{eq:sim-design}
+\end{equation}
+On the Orekit specular catalog this design scores $C=0.9409$ over $9799$ viable specular points. The analytic screen and the Orekit catalog therefore agree to a few parts in $10^{4}$: the geometry the screen found is already the local Orekit optimum, and the refinement is a half-kilometer shift along the same ellipse.
+
+Figure~\ref{fig:sim-traj} is one relative cycle of equation~\eqref{eq:sim-design} under the averaged mapping used for the distance constraint. The orbit is a flat cross-track ellipse: the cross-track component reaches about $\pm 29~\mathrm{km}$, while the along-track and radial components stay within a few kilometers. Over that cycle the relative distance runs from $0.49~\mathrm{km}$ to $29.01~\mathrm{km}$, with mean $18.59~\mathrm{km}$. On the Orekit scoring grid the same design spans $0.65~\mathrm{km}$ to $29.05~\mathrm{km}$. That span sits well inside $d_{\mathrm{hi}}=50~\mathrm{km}$. With $d_{\mathrm{lo}}=0$ the formation is allowed to come within a kilometer of the chief. The MUOS screen imposes a $1~\mathrm{km}$ floor on every draw.
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{sim_cyg01_traj.png}
+    \caption{One relative cycle of the Orekit-refined CYG01 deputy under the averaged Hill map, drawn at equal scale in the along-track, cross-track, and radial directions. The score printed on the figure, $C=0.9409$, is the Orekit compliance.}
+    \label{fig:sim-traj}
+\end{pagefigure}
+\FloatBarrier
+
+\subsection{What the score is counting}
+\label{sec:sim-sigma}
+
+Figure~\ref{fig:sim-sigma} histograms $\sigma$ for the refined deputy on the Orekit catalog used for its score. Most of the $9799$ specular points lie above the cutoff, and $C=0.9409$ is the fraction that clear $\sigma_{\min}=0.338$ and the overlap condition. About $580$ specular points miss, and those misses are the left tail of $\sigma$. The GPS delay bin is the coarsest of the three, so $\sigma=s/\sqrt{\delta_\tau h_e}$ will generally sit at a lower value. MUOS and Starlink will stretch the same look geometry over finer bins.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_sigma.png}
+    \caption{SigDDGI of the Orekit-refined CYG01 deputy for GPS. The line is $\sigma_{\min}=0.338$, and $C=0.9409$ is the fraction of the $9799$ specular points above it.}
+    \label{fig:sim-sigma}
+\end{figure}
+\FloatBarrier
+
+The Orekit compliance counts a specular point when $\sigma\ge 0.338$ and the one-step deputy specular point lies inside the overlap ring. That prediction was checked by solving the deputy specular point on the ellipsoid for every chief event and counting the ambiguous pairs on the chief map. All $9799$ points converge. The pairs are the intersections of the twelve quarter-chip iso-delay rings with the chief iso-Doppler lines at a spacing of $500~\mathrm{Hz}$. The deputy sees a surface point when the excess bistatic path through that point, above the path through the solved deputy specular point, is at most the three-chip glistening-zone path. Seeing one member of a pair resolves it. When the deputy sees both members, the pair resolves when the deputy path across them reaches one delay bin or the deputy Doppler reaches one $500~\mathrm{Hz}$ bin. A pair the deputy sees in neither location stays unresolved. Across this catalog, $70\%$ of the pairs are resolved by seeing one member and $24\%$ by seeing both members in different bins. The rest stay unresolved. The event counts when the resolved fraction is at least $R(0.338)=0.873$ and the solved separation lies inside the overlap ring. The pair compliance is $0.9274$, against the SigDDGI value $0.9409$. The median absolute difference of the two fractions is $0.0199$, and the pass/fail decisions agree on $98.3\%$ of the events. Each decision also requires the overlap condition, so a disagreement is a difference in either the pair fraction or the solved separation. Of the $162$ disagreements, $15$ have $R(\sigma)$ just below $0.873$ and a counted fraction just above it. The nearest of those sits about $10^{-4}$ above the horizontal line, so the drawn circle crosses into the lower-left of the figure, where the catalog has no event. Another $145$ have a predicted fraction above the cutoff, median $0.998$, and a counted fraction below it, median $0.867$, every one of them within $0.05$ of the cutoff. The remaining two sit at $(1,1)$: both fractions equal $1$, and the solved separation fails the overlap condition while the one-step estimate passes it.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_gps_true_specular.png}
+    \caption{Pair fraction counted on the chief iso-delay rings and iso-Doppler lines, against $R(\sigma)$, for the Orekit-refined GPS deputy. A pair counts as resolved when the deputy sees one of its members inside the three-chip glistening zone, or sees both and separates them by one delay bin or one $500~\mathrm{Hz}$ Doppler bin. The dashed lines are $R(0.338)=0.873$. Blue points agree on the SigDDGI decision and the pair decision. The $162$ red points differ. Fifteen lie just left of the vertical line and just above the horizontal line, and their markers cross the dashed lines; the lower-left quadrant is empty. Another $145$ sit at a predicted fraction near $1$ with a counted fraction just below the cutoff. The two red points at $(1,1)$ have both fractions at $1$ and fail the overlap condition on the solved separation.}
+    \label{fig:sim-gps-true-sp}
+\end{figure}
+\FloatBarrier
+
+\section{Geosynchronous orbit: MUOS}
+\label{sec:sim-muos}
+
+\subsection{Configuration}
+\label{sec:sim-muos-window}
+
+MUOS is five geosynchronous transmitters at $370~\mathrm{MHz}$ with a $3.84~\mathrm{Mcps}$ code. The shared quarter-chip layout gives a delay bin of $19.5~\mathrm{m}$, about one quarter of the GPS bin. At the median curvature of this catalog the shared three-chip path has radius about $34~\mathrm{km}$. The repeating track is $N_c=139$ chief orbits, equal to $9$ MUOS orbits (median period $23.935~\mathrm{h}$, closure $0.108\%$), about $8.97$~days, the longest of the three windows. The analytic catalog on that window holds $3856$ viable specular points, about two fifths of the GPS catalog, because five geosynchronous transmitters produce far fewer specular points than a GPS constellation.
+
+That small catalog is why the MUOS allocation in Table~\ref{tab:sim-knobs} puts its evaluations into one long loop. The relative-distance bounds are $d_{\mathrm{hi}}=40~\mathrm{km}$ and $d_{\mathrm{lo}}=1~\mathrm{km}$, so every screen draw has $d_{\min}\ge 1~\mathrm{km}$. The screen is a single start, seed $3$, with the twenty-point Halton design and then $180$ improvement steps. Sixty-three of those steps, $35\%$ of the loop, are drawn uniformly in $\mathcal{F}$. The other $117$ maximize expected improvement at $\xi=0.1$. The margin and the uniform draws are what keep queries out in the box after an incumbent has been found, which is what a comparison of the finished surrogate with the analytic field requires. GPS and Starlink keep $\xi=0$ and draw uniformly only when a proposal leaves $\mathcal{F}$, because their improvement loops are shorter.
+
+\subsection{Where the search went}
+\label{sec:sim-muos-search}
+
+Figure~\ref{fig:sim-muos-search} is the screen. The twenty initial designs cover the distance-feasible set. The improvement steps then do two different jobs. The uniform draws stay scattered over both signs of $\delta i_y$, including the trench near $\delta i_y=0$, where the lowest evaluation in the screen scores $C=0.427$. The expected-improvement queries gather in the southern band, near $\delta i_y\approx -27~\mathrm{km}$, with a few kilometers of along-track offset. The $40~\mathrm{km}$ cap sits outside that cluster, and the winner stays inside it. The best screen design is an expected-improvement query at $\delta\lambda=+4.71~\mathrm{km}$ and $\delta i_y=-27.10~\mathrm{km}$, with analytic $C=0.9676$. On one averaged relative cycle that design runs from $4.13~\mathrm{km}$ to $28.54~\mathrm{km}$. Every one of the $200$ evaluations clears the floor: the smallest $d_{\min}$ in the screen is $1.15~\mathrm{km}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\linewidth]{sim_cyg01_muos_search.png}
+    \caption{Every evaluation of the CYG01--MUOS screen in the $(\delta\lambda,\delta i_y)$ plane. Color is the analytic compliance of that design. The star is the best screen design, $C=0.968$, found by an expected-improvement query. The scattered points are the uniform draws; the southern cluster is expected improvement.}
+    \label{fig:sim-muos-search}
+\end{figure}
+\FloatBarrier
+
+Table~\ref{tab:sim-muos-starts} records that design. There is one start, so there is one row. The eccentricity components of the winner are $\delta e_x=+7.95\times 10^{-5}$ and $\delta e_y=-3.12\times 10^{-4}$. The mean compliance over all $200$ evaluations is $0.907$.
+
+\begin{table}[H]
+    \centering
+        \caption{Best analytic design of the CYG01--MUOS screen. The seed column is the Halton sampler seed. $C$ is the compliance, $\delta\lambda$ the relative mean longitude, and $\delta i_y$ the cross-track component. $d_{\min}$ and $d_{\max}$ are the minimum and maximum relative distance over one averaged relative cycle. This is the design passed to Orekit.}
+    \label{tab:sim-muos-starts}
+    \begin{tabular}{@{}rrrrrr@{}}
+        \toprule
+        Seed & $C$ & $\delta\lambda$ [km] & $\delta i_y$ [km] & $d_{\min}$ [km] & $d_{\max}$ [km] \\
+        \midrule
+        3 & 0.9676 & $+4.71$ & $-27.10$ & 4.13 & 28.54 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+Figure~\ref{fig:sim-muos-heatmap} places the same evaluations on a slice of analytic $C$ at the refined eccentricity, $(\delta e_x,\delta e_y)=(+4.87\times 10^{-5},\,-2.60\times 10^{-4})$. Gray cells fail the relative-distance constraint of the $1$--$40~\mathrm{km}$ box ($584$ of $900$ cells are feasible). On the feasible cells, $C$ runs from $0.041$ to $0.964$, with mean $0.810$. The field has two bands. Along $\lvert\delta i_y\rvert<4~\mathrm{km}$ the mean is $0.329$ and the maximum is $0.633$, against $0.054$ and $0.213$ on the GPS slice, so the trench is still there and it is shallower than the GPS trench. The high values sit near $\lvert\delta i_y\rvert\approx 27~\mathrm{km}$, which is where the expected-improvement cluster landed. The analytic value at the refined design is $0.965$. The star's annotation $C=0.967$ is the Orekit score.
+
+Figure~\ref{fig:sim-muos-gp} is the comparison this allocation was run to make. The left panel is that grid of evaluated $C$. The middle panel is the Gaussian process trained on all $200$ screen evaluations, predicted on that slice. The right panel is the difference. Over the feasible cells the mean absolute difference is $0.062$, the root-mean-square difference is $0.117$, and the correlation is $0.80$. The cell nearest the screen design agrees closely: the evaluated value is $0.9645$ and the process predicts $0.9646$. The trench is where they part. Evaluated $C$ falls along $\delta i_y=0$, and the process stays higher there. The largest residual on the slice is $+0.56$, and it sits in that trench. Away from the trench the southern band, which is where the queries clustered, is the part of the map the process has learned.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{sim_cyg01_muos_heatmap.png}
+    \caption{Analytic compliance of the CYG01--MUOS case in the $(\delta\lambda,\delta i_y)$ plane at the refined eccentricity, with the screen evaluations overlaid. Gray cells fail $d_{\mathrm{lo}}=1~\mathrm{km}$ or $d_{\mathrm{hi}}=40~\mathrm{km}$. The star is the refined design; its label is the Orekit score.}
+    \label{fig:sim-muos-heatmap}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{sim_cyg01_muos_gp.png}
+    \caption{Evaluated compliance and the finished Gaussian process for the CYG01--MUOS screen, on the slice of Figure~\ref{fig:sim-muos-heatmap}. The left panel is the grid of evaluated $C$. The star is the best screen design. The right panel is the process minus that grid. Gray cells fail the $1$--$40~\mathrm{km}$ distance box.}
+    \label{fig:sim-muos-gp}
+\end{figure}
+\FloatBarrier
+
+\subsection{Acquisition}
+\label{sec:sim-muos-acq}
+
+Figure~\ref{fig:sim-muos-convergence} shows the compliance of every evaluation of the single start and the running best, with the uniform exploration steps as the scattered lower points. The shaded interval is the Halton design of $20$ points. Its best evaluation is $C=0.951$, on evaluation $8$, at $\delta\lambda=-1.49~\mathrm{km}$ and $\delta i_y=-14.08~\mathrm{km}$. The improvement loop then moves deeper into the southern band: $C=0.953$ on evaluation $26$, $C=0.963$ on evaluation $32$, and $C=0.9676$ on evaluation $196$. Evaluation $32$ is a uniform draw, at $\delta i_y=-25.4~\mathrm{km}$. Evaluation $196$ is an expected-improvement query, and it is the design in Table~\ref{tab:sim-muos-starts}. The last few queries of the loop do not exceed it. The long loop is doing the mapping it was given: the best-so-far curve is already at $0.963$ by evaluation $32$, and the remaining queries raise it to $0.9676$ while the uniform draws continue to sample the rest of the box.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{sim_cyg01_muos_convergence.png}
+    \caption{Compliance of every CYG01--MUOS evaluation and the running best. The shaded region is the quasi-Monte Carlo initial design. Blue circles are those initial designs, green triangles are expected-improvement queries, and orange squares are the uniform exploration steps, which appear as the scattered lower points. The red line is the running best. The best design is evaluation $196$, an expected-improvement query.}
+    \label{fig:sim-muos-convergence}
+\end{figure}
+\FloatBarrier
+
+Figure~\ref{fig:sim-muos-ei} is the surrogate of that start, sliced at the incumbent eccentricity. After the $20$ initial designs the incumbent is $C=0.951$, near $\delta\lambda=-1.5~\mathrm{km}$ and $\delta i_y=-14~\mathrm{km}$. At that eccentricity the distance box leaves a narrow strip of the $(\delta\lambda,\delta i_y)$ plane. The next query is a uniform draw, near $\delta\lambda=-10.5~\mathrm{km}$ and $\delta i_y=+13.5~\mathrm{km}$, and it scores $C=0.941$. Before the last expected-improvement step the incumbent is already the screen seed, $C=0.968$, and the next query lies on it. By then the eccentricity is small and the slice fills the $40~\mathrm{km}$ disk. Expected improvement with $\xi=0.1$ is still elevated in both bands, which is the margin leaving room off the incumbent. Sixty-three of the $180$ improvement steps were the scheduled uniform draws; the rest maximized that expected improvement.
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{sim_cyg01_muos_ei.png}
+    \caption{Surrogate of the MUOS start (seed $3$) in the $(\delta\lambda,\delta i_y)$ plane, at the incumbent eccentricity. Top row: posterior mean of $C$. Bottom row: expected improvement with $\xi=0.1$. Left: after the initial design, the next query is a uniform draw at $C=0.941$. Right: before the last expected-improvement step, the next query lies on the southern incumbent.}
+    \label{fig:sim-muos-ei}
+\end{pagefigure}
+\FloatBarrier
+
+\subsection{Refined relative motion}
+\label{sec:sim-muos-traj}
+
+Orekit refinement stays in the southern band, beside the screen seed. The screen seed was $\delta\lambda=+4.71~\mathrm{km}$, $\delta i_y=-27.10~\mathrm{km}$, with analytic $C=0.9676$. The local box is one tenth of the global sampling envelope about that seed, with eight initial designs and $24$ expected-improvement steps at $\xi=0$. Every proposal is tested against the same $1$--$40~\mathrm{km}$ bounds as the screen. The highest Orekit score is
+\begin{equation}
+\begin{aligned}
+\delta\lambda &= +4.784~\mathrm{km}, &
+\delta i_y &= -27.181~\mathrm{km}, \\
+\delta e_x &= +4.87\times 10^{-5}, &
+\delta e_y &= -2.60\times 10^{-4}.
+\end{aligned}
+\label{eq:sim-muos-design}
+\end{equation}
+On the Orekit specular catalog this design scores $C=0.9667$ over $3843$ viable specular points.
+
+Figure~\ref{fig:sim-muos-traj} is one relative cycle of equation~\eqref{eq:sim-muos-design}. The orbit is a flat cross-track ellipse: the cross-track component reaches about $\pm 27~\mathrm{km}$, the along-track component stays within about $9~\mathrm{km}$, and the radial component stays within about $2~\mathrm{km}$. Over that cycle the relative distance on the averaged map runs from $4.43~\mathrm{km}$ to $28.43~\mathrm{km}$, with mean $18.51~\mathrm{km}$. That is the distance bound, and it stays above $d_{\mathrm{lo}}=1~\mathrm{km}$. On the Orekit scoring grid the same design spans $0.74~\mathrm{km}$ to $28.40~\mathrm{km}$. Both spans sit inside $d_{\mathrm{hi}}=40~\mathrm{km}$.
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{sim_cyg01_muos_traj.png}
+    \caption{One relative cycle of the Orekit-refined CYG01 deputy for MUOS under the averaged Hill map, drawn at equal scale. The score printed on the figure, $C=0.9667$, is the Orekit compliance.}
+    \label{fig:sim-muos-traj}
+\end{pagefigure}
+\FloatBarrier
+
+\subsection{What the score is counting}
+\label{sec:sim-muos-sigma}
+
+Figure~\ref{fig:sim-muos-sigma} histograms $\sigma$ for the refined deputy on the Orekit catalog used for its score. The delay bin is $19.5~\mathrm{m}$, so a given specular separation produces a larger $\sigma$ than it does for the GPS L1 C/A bin of $73.3~\mathrm{m}$. The histogram therefore extends well past the cutoff, while the GPS histogram in Figure~\ref{fig:sim-sigma} is still concentrated near $\sigma_{\min}=0.338$. That stretch is the bandwidth of MUOS, through $\delta_\tau=\alpha_\tau c/B$, at the same $\sigma_{\min}$. Of the $3843$ specular points, $C=0.9667$ is the fraction that clear both the cutoff and the overlap condition. $128$ miss, and those misses are the left tail of $\sigma$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_muos_sigma.png}
+    \caption{SigDDGI of the Orekit-refined CYG01 deputy for MUOS. The line is $\sigma_{\min}=0.338$, and $C=0.9667$ is the fraction of the $3843$ specular points above it. The score printed on the figure rounds that value to $0.967$.}
+    \label{fig:sim-muos-sigma}
+\end{figure}
+\FloatBarrier
+
+The same pair count, applied to this deputy, returns a compliance of $0.9781$ against the SigDDGI value $0.9667$. The decisions agree on $98.9\%$ of the $3843$ events, and the median absolute difference of the two fractions is $0.0005$. Every ambiguous pair has at least one member inside the deputy glistening zone. Of those pairs, $37\%$ are resolved because the deputy sees one member, and $61\%$ because it sees both and they fall in different bins. The counted pairs sit slightly above the prediction. The $44$ events that SigDDGI leaves below the cutoff have a median $\sigma$ of $0.282$, and their pairs still clear $R=0.873$. The solved separation passes the overlap ring on every event.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_muos_true_specular.png}
+    \caption{Pair fraction counted on the chief iso-delay rings and iso-Doppler lines, against $R(\sigma)$, for the Orekit-refined MUOS deputy, using the same visibility rule as Figure~\ref{fig:sim-gps-true-sp}. The dashed lines are $R(0.338)=0.873$. The $44$ red points are events SigDDGI leaves below the cutoff whose counted fraction still clears it.}
+    \label{fig:sim-muos-true-sp}
+\end{figure}
+\FloatBarrier
+
+\section{Low Earth orbit: Starlink}
+\label{sec:sim-starlink}
+
+\subsection{Configuration}
+\label{sec:sim-starlink-window}
+
+The Starlink set used here is the full TLE file, $10721$ satellites, transmitting a Ku-band OFDM waveform at $11.7~\mathrm{GHz}$. The shared quarter-chip layout, with an occupied bandwidth of $240~\mathrm{MHz}$, gives a delay bin of $0.312~\mathrm{m}$, more than two hundred times finer than the GPS bin. At the median curvature of this catalog the shared three-chip path has radius about $29~\mathrm{km}$. The repeating track is $N_c=72$ chief orbits, equal to $71$ transmitter orbits (median period $1.567~\mathrm{h}$, closure $0.193\%$), about $4.64$~days, the shortest of the three windows. The analytic catalog on that window holds $164378$ viable specular points, more than sixteen times the GPS catalog and more than forty times the MUOS catalog.
+
+That catalog size is why Starlink spends its extra evaluations on starts. Each draw scores more than $10^{5}$ specular points, so covering $\mathcal{F}$ with sixteen Halton clouds is the cheaper way to spend a $480$-evaluation budget. Compliance stays high with relative distance out to $50~\mathrm{km}$, so the GPS-scale cap still sits inside a bright region of this field. The relative-distance bound is raised to $d_{\mathrm{hi}}=80~\mathrm{km}$, with $d_{\mathrm{lo}}=0$, so the screen can map that larger high-$C$ set. The screen uses sixteen starts, the eight GPS seeds plus $7$, $11$, $19$, $23$, $31$, $37$, $41$, and $43$, each with $20$ feasible quasi-Monte Carlo designs and $10$ improvement steps at $\xi=0$. Sixteen Halton clouds cover the opened box. Ten greedy improvement steps finish a local climb. Local polish is left to the shared Orekit loop, which still uses eight initial designs and $24$ expected-improvement steps for every fleet.
+
+\subsection{Where the search went}
+\label{sec:sim-starlink-search}
+
+Figure~\ref{fig:sim-starlink-search} is the screen. The initial designs cover the opened distance-feasible set. Opening the cap to $80~\mathrm{km}$ admits both a high along-track cluster and designs at the edge of that box that score far below $R=0.90$: the lowest evaluation in the screen is $C=0.440$, at $\delta i_y=+67~\mathrm{km}$ on the winning start's own Halton sequence, and the mean of the $320$ initial designs is $0.805$. GPS evaluations in Figure~\ref{fig:sim-search} run down to $C=0.163$ on the same scale because of the trough at small $\delta i_y$. Starlink's dark evaluations sit at large separation instead. That is the landscape the sixteen starts were chosen for: the high-$C$ set is larger than the GPS box, and it shares $\mathcal{F}$ with a low-$C$ rim, so extra Halton clouds are what locate the cluster. One cluster sits near $\delta i_y\approx -30~\mathrm{km}$, and another sits near $\delta\lambda\approx +29~\mathrm{km}$ and $\delta i_y\approx +15~\mathrm{km}$. The best screen design is in that second cluster, and it is a Halton draw.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\linewidth]{sim_cyg01_starlink_search.png}
+    \caption{Every evaluation of the CYG01--Starlink screen in the $(\delta\lambda,\delta i_y)$ plane. Color is the analytic compliance of that design, on the same scale as the GPS and MUOS screens. The star is the best screen design, $C=0.994$, a Halton initial design.}
+    \label{fig:sim-starlink-search}
+\end{figure}
+\FloatBarrier
+
+Table~\ref{tab:sim-starlink-starts} lists the best design of each start. The scores lie between $0.985$ and $0.994$, a spread of $0.009$ against $0.037$ on GPS. The MUOS screen is a single start, so it has no spread across starts. The Ku-band delay bin puts almost every competitive design well above $\sigma_{\min}$, so the remaining variation is geometry, not whether the cutoff is met. The eccentricity components stay small: $\lvert\delta e_x\rvert$ and $\lvert\delta e_y\rvert$ are at most $2.5\times 10^{-3}$. Both signs of $\delta i_y$ appear, and so does a large along-track offset. Three of the sixteen rows, including the winner, are Halton initial designs: extra starts found the high set during the quasi-Monte Carlo draw, and ten greedy steps were not always enough to beat that draw. The winning design has $\delta\lambda=+28.6~\mathrm{km}$ and a cross-track amplitude of $15~\mathrm{km}$. The GPS screen winner uses a few kilometers of $\delta\lambda$ and $29~\mathrm{km}$ of $\delta i_y$, and the MUOS screen winner uses $4.7~\mathrm{km}$ of $\delta\lambda$ and $27~\mathrm{km}$ of $\delta i_y$. On one averaged relative cycle every one of these designs stays inside $40~\mathrm{km}$. The $80~\mathrm{km}$ cap is therefore open around the winner; it is there so the sixteen starts can propose designs farther out than the GPS $50~\mathrm{km}$ box, including the along-track cluster the screen kept.
+
+\begin{table}[H]
+    \centering
+        \caption{Best analytic design of each CYG01--Starlink start, ordered by compliance $C$. The seed column is the Halton sampler seed of that start. $\delta\lambda$ is the relative mean longitude and $\delta i_y$ is the cross-track component. $d_{\min}$ and $d_{\max}$ are the minimum and maximum relative distance over one averaged relative cycle. The start with sampler seed $59$, the first row, supplied a Halton initial design, and that design was passed to Orekit. The starts with seeds $37$ and $13$ also kept an initial design.}
+    \label{tab:sim-starlink-starts}
+    \begin{tabular}{@{}rrrrrr@{}}
+        \toprule
+        Seed & $C$ & $\delta\lambda$ [km] & $\delta i_y$ [km] & $d_{\min}$ [km] & $d_{\max}$ [km] \\
+        \midrule
+        59 & 0.9938 & $+28.59$ & $+15.00$ & 26.10 & 35.53 \\
+        23 & 0.9937 & $+2.43$ & $-34.02$ & 4.42 & 35.17 \\
+        7  & 0.9936 & $-15.53$ & $+30.30$ & 14.15 & 34.51 \\
+        41 & 0.9932 & $+3.62$ & $+35.56$ & 7.31 & 36.18 \\
+        3  & 0.9907 & $+8.52$ & $-26.99$ & 14.50 & 37.06 \\
+        53 & 0.9896 & $-13.46$ & $-19.02$ & 9.03 & 39.16 \\
+        31 & 0.9895 & $+6.69$ & $+25.75$ & 10.10 & 31.68 \\
+        47 & 0.9892 & $+6.16$ & $+25.35$ & 18.43 & 31.92 \\
+        17 & 0.9890 & $-2.80$ & $-21.01$ & 25.27 & 37.34 \\
+        43 & 0.9890 & $-7.79$ & $-13.70$ & 14.71 & 36.04 \\
+        37 & 0.9886 & $-2.08$ & $-15.76$ & 17.36 & 39.85 \\
+        13 & 0.9883 & $+1.41$ & $+1.61$ & 16.64 & 34.58 \\
+        19 & 0.9879 & $+1.88$ & $+24.02$ & 8.36 & 29.20 \\
+        11 & 0.9878 & $+10.30$ & $+11.92$ & 10.48 & 34.91 \\
+        29 & 0.9860 & $-12.93$ & $+13.82$ & 11.65 & 37.41 \\
+        5  & 0.9853 & $-11.51$ & $-16.37$ & 6.63 & 32.48 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+Figure~\ref{fig:sim-starlink-heatmap} places the same evaluations on a slice of analytic $C$ at the refined eccentricity, $(\delta e_x,\delta e_y)=(+2.44\times 10^{-4},\,+7.84\times 10^{-5})$. Gray cells fail the relative-distance constraint of the $80~\mathrm{km}$ box ($644$ of $900$ cells are feasible). On the feasible cells, $C$ runs from $0.356$ to $0.996$, with mean $0.785$. Along $\lvert\delta i_y\rvert<4~\mathrm{km}$ the mean is $0.804$ and the maximum is $0.996$, which is why an along-track offset can win. The brightest cell on this slice is the opposite along-track cluster, $(\delta\lambda,\delta i_y)\approx(-30.3,-8.3)~\mathrm{km}$ at $C=0.9965$. The refined design sits in the positive-$\delta\lambda$ cluster at $C=0.9961$. The same slice also contains the low-$C$ rim that the $80~\mathrm{km}$ cap admitted, down to $C=0.356$, which is why sixteen starts were spent mapping $\mathcal{F}$ rather than polishing one cloud. The star's annotation $C=0.996$ is the Orekit score of that design.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{sim_cyg01_starlink_heatmap.png}
+    \caption{Analytic compliance of the CYG01--Starlink case in the $(\delta\lambda,\delta i_y)$ plane at the refined eccentricity, with the screen evaluations overlaid. Gray cells exceed $d_{\mathrm{hi}}=80~\mathrm{km}$. The star is the refined design; its label is the Orekit score.}
+    \label{fig:sim-starlink-heatmap}
+\end{figure}
+\FloatBarrier
+
+\subsection{Acquisition}
+\label{sec:sim-starlink-acq}
+
+Figure~\ref{fig:sim-starlink-convergence} shows the best $C$ within each start. The best initial design in the whole screen is the winner: $C=0.9938$, on seed $59$, evaluation $7$ of the Halton sequence. GPS climbed from $0.917$ to $0.941$ during the improvement loop. This start is already at $0.994$ when the shaded interval ends, and the ten expected-improvement steps never exceed it. The last of those steps scores $0.9932$ in the southern band, a thousandth below the Halton along-track draw. That is the allocation in Table~\ref{tab:sim-knobs}: the Halton design does the work that GPS assigned to expected improvement, the extra eight starts spend the remaining budget on covering $\mathcal{F}$, and local polish is left to Orekit. That design is the first row of Table~\ref{tab:sim-starlink-starts}. Every start is already near the top of the axis by the end of the shaded interval, and the spread of the final scores is $0.009$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{sim_cyg01_starlink_convergence.png}
+    \caption{Best compliance so far for each CYG01--Starlink start. The shaded region is the quasi-Monte Carlo initial design. Seed $59$ is the start passed to Orekit; its best design appears inside the shaded interval.}
+    \label{fig:sim-starlink-convergence}
+\end{figure}
+\FloatBarrier
+
+Figure~\ref{fig:sim-starlink-ei} is the surrogate of that winning start, sliced at the incumbent eccentricity. After the $20$ initial designs the incumbent is already the Halton along-track design, $C=0.9938$ at $\delta\lambda=+28.6~\mathrm{km}$ and $\delta i_y=+15.0~\mathrm{km}$. The next query is not that incumbent. It lies near the origin, $\delta\lambda=+3.6~\mathrm{km}$ and $\delta i_y=+0.02~\mathrm{km}$, and that query scores $0.856$. Later queries visit the southern band and finish at $C=0.9932$, still below the Halton seed. Before the last expected-improvement step the incumbent is still that seed, and the next query has left it. Ten greedy steps with $\xi=0$ were enough to confirm a local band and not enough to beat a Halton draw already in the high cluster. All $160$ improvement steps in the screen were expected-improvement queries.
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{sim_cyg01_starlink_ei.png}
+    \caption{Surrogate of the winning Starlink start (seed $59$) in the $(\delta\lambda,\delta i_y)$ plane, at the incumbent eccentricity. Top row: posterior mean of $C$, colored from $0.9$ to $1$. Bottom row: expected improvement with $\xi=0$. Left: after the initial design, the next query leaves the Halton incumbent and scores $0.856$. Right: before the last improvement step, the next query has left that incumbent for the southern band.}
+    \label{fig:sim-starlink-ei}
+\end{pagefigure}
+\FloatBarrier
+
+\subsection{Refined relative motion}
+\label{sec:sim-starlink-traj}
+
+Orekit refinement keeps the along-track cluster and polishes it. The screen seed scores $C=0.9931$ on the Orekit catalog. Inside the local box the highest Orekit score is an expected-improvement design,
+\begin{equation}
+\begin{aligned}
+\delta\lambda &= +30.583~\mathrm{km}, &
+\delta i_y &= +11.876~\mathrm{km}, \\
+\delta e_x &= +2.44\times 10^{-4}, &
+\delta e_y &= +7.84\times 10^{-5}.
+\end{aligned}
+\label{eq:sim-starlink-design}
+\end{equation}
+On the Orekit specular catalog this design scores $C=0.9961$ over $163863$ viable specular points. That is the polish the short screen loop was asked to leave for Orekit: two kilometers farther along-track, three kilometers less cross-track, and a gain of $0.003$ that the ten greedy screen steps did not find.
+
+Figure~\ref{fig:sim-starlink-traj} is one relative cycle of equation~\eqref{eq:sim-starlink-design}. The orbit is a small cross-track ellipse on an along-track offset of about $31~\mathrm{km}$. The three-dimensional panel is framed on that orbit. The cross-track amplitude is about $12~\mathrm{km}$, and the radial component stays within about $2~\mathrm{km}$. GPS and MUOS were flat ellipses standing across the track; this one sits down the track. Over that cycle the relative distance runs from $27.20~\mathrm{km}$ to $34.77~\mathrm{km}$, with mean $31.73~\mathrm{km}$. On the Orekit scoring grid the same design spans $27.14~\mathrm{km}$ to $35.22~\mathrm{km}$. With $d_{\mathrm{lo}}=0$ a close formation was allowed. This design remains near $30~\mathrm{km}$ from the chief throughout the cycle, inside the GPS $50~\mathrm{km}$ cap and inside the MUOS $40~\mathrm{km}$ cap, in the high-$C$ along-track cluster that the opened Starlink box makes available.
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{sim_cyg01_starlink_traj.png}
+    \caption{One relative cycle of the Orekit-refined CYG01 deputy for Starlink under the averaged Hill map, drawn at equal scale. The score printed on the figure, $C=0.9961$, is the Orekit compliance.}
+    \label{fig:sim-starlink-traj}
+\end{pagefigure}
+\FloatBarrier
+
+\subsection{What the score is counting}
+\label{sec:sim-starlink-sigma}
+
+Figure~\ref{fig:sim-starlink-sigma} histograms $\sigma$ for the refined deputy on the Orekit catalog used for its score. The delay bin is $0.312~\mathrm{m}$, so the same look difference that enters $\sigma$ produces a much larger value than it does for the GPS L1 C/A bin of $73.3~\mathrm{m}$ or the MUOS bin of $19.5~\mathrm{m}$. GPS was concentrated near the cutoff; MUOS stretches past it; Starlink is two orders of magnitude farther. That progression is $c/B$ at GPS, MUOS, and Ku-band bandwidths, scored at the same $\sigma_{\min}$. Of the $163863$ specular points, $C=0.9961$ is the fraction that clear both the cutoff and the overlap condition. About $630$ miss, all of them the left tail of $\sigma$: none failed the three-chip overlap condition. The geometry still matters, which is why the along-track cluster outscores a southern cross-track ellipse on this fleet, but the delay bin is what puts almost the entire catalog above $0.338$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_starlink_sigma.png}
+    \caption{SigDDGI of the Orekit-refined CYG01 deputy for Starlink. The line is $\sigma_{\min}=0.338$, and $C=0.9961$ is the fraction of the $163863$ specular points that clear it and the overlap condition. The score printed on the figure rounds that value to $0.996$.}
+    \label{fig:sim-starlink-sigma}
+\end{figure}
+\FloatBarrier
+
+The same pair count returns a compliance of $0.9638$ against the SigDDGI value $0.9961$. The decisions agree on $96.0\%$ of the $163863$ events, and the median absolute difference of the two fractions is $6\times 10^{-5}$. The two members of a Starlink pair lie inside a delay window of $0.312~\mathrm{m}$, so the deputy sees them together. Of the pairs, $99\%$ are resolved because the deputy sees both members and they fall in different bins, and a pair resolved by seeing only one member is rare. The bulk of the catalog lies on the diagonal of Figure~\ref{fig:sim-starlink-true-sp}. The shortfall in $C$ is a tail. On $5040$ events SigDDGI gives a predicted fraction of $1$, with a median $\sigma$ of $5.0$, while the counted pair fraction has a median of $0.80$. Another $863$ events form no pair on the $500~\mathrm{Hz}$ grid, and the pair compliance counts those unresolved.
+
+The local model draws each iso-Doppler contour as a straight line through the specular point, and it takes the direction of that line from the tangential Doppler gradient. Equation~\eqref{eq:ddgi-g} writes the gradient as a transmitter term plus a receiver term, each the velocity perpendicular to that body's look divided by its range. GPS and MUOS place the transmitter far enough that the receiver term sets the direction, and the straight line is the contour the pair count follows. A Starlink transmitter shares low orbit with the receiver. Its speed is the same order as the receiver's, and its range is comparable to the receiver range, so the two terms enter the gradient together. The iso-Doppler direction then depends on both velocities, and the contour curves on the scale of the transmitter range. $R(\sigma)$ is evaluated on the tangent line. The pair count follows the curved contour across a delay window of $0.312~\mathrm{m}$, sampled by iso-Doppler lines $500~\mathrm{Hz}$ apart. Where the curve has left the tangent, a line of that grid misses the ring, or it meets the ring at two points the deputy separates by less than one bin, while $\sigma$ on the tangent still predicts that the pair resolves. The red points in Figure~\ref{fig:sim-starlink-true-sp} are that tail: a band of counted fractions below the cutoff at $R(\sigma)=1$, and a set of rings the Doppler grid never crosses. The deputy sees both members of these pairs, so the visibility test leaves the tail in place.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_starlink_true_specular.png}
+    \caption{Pair fraction counted on the chief iso-delay rings and iso-Doppler lines, against $R(\sigma)$, for the Orekit-refined Starlink deputy, using the same visibility rule as Figure~\ref{fig:sim-gps-true-sp}. The dashed lines are $R(0.338)=0.873$. Red points are the events on which the SigDDGI decision and the pair decision differ. The vertical streak at $R(\sigma)=1$ is the tail on which the predicted fraction is $1$ and the counted fraction falls below the cutoff.}
+    \label{fig:sim-starlink-true-sp}
+\end{figure}
+\FloatBarrier
+
+\section{How the three searches compare}
+\label{sec:sim-compare}
+
+The three tests share the chief, the twelve-bin window, the cutoff $\sigma_{\min}=0.338$, the three-chip path, the Halton initial design, and the Orekit local loop. Table~\ref{tab:sim-knobs} is what changes, and the walkthroughs show how those tunable parameters move the result.
+
+The distance box sets the relative orbit the search is allowed to return. GPS uses $d_{\mathrm{hi}}=50~\mathrm{km}$ and $d_{\mathrm{lo}}=0$ because Figure~\ref{fig:bo-distance} already decays toward $C\approx 0.6$ at that cap. The refined GPS deputy is a flat cross-track ellipse of amplitude $29~\mathrm{km}$ that comes within $0.65~\mathrm{km}$ of the chief. MUOS tightens the cap to $40~\mathrm{km}$, outside its $34~\mathrm{km}$ overlap ring, and imposes $d_{\mathrm{lo}}=1~\mathrm{km}$ on the screen. Every one of the $200$ screen evaluations stays at least $1.15~\mathrm{km}$ from the chief, and the screen winner's closest approach on the averaged map is $4.13~\mathrm{km}$. The refined MUOS deputy is a flat cross-track ellipse of amplitude $27~\mathrm{km}$. On the averaged map, which is the distance bound, its relative distance runs from $4.43~\mathrm{km}$ to $28.43~\mathrm{km}$. On the Orekit scoring grid the closest sample is $0.74~\mathrm{km}$. Starlink opens the cap to $80~\mathrm{km}$ because its compliance stays high across the GPS box. Opening that cap also admits a low-$C$ rim, down to $C=0.440$ at $67~\mathrm{km}$ of cross-track. The refined Starlink deputy is an along-track offset of $31~\mathrm{km}$ and $12~\mathrm{km}$ of $\delta i_y$, sitting near $30~\mathrm{km}$ from the chief throughout the cycle. That geometry sits inside a $50~\mathrm{km}$ box; the opened cap and the sixteen starts are what let the screen find it among the darker edge designs and keep it.
+
+The screen budget sets how that box is searched. GPS spends $320$ evaluations as eight starts of $20+20$ at $\xi=0$. The winning start climbs from $C=0.917$ after the Halton design to $0.941$ on evaluation $37$, still moving at the eighteenth improvement step, which is why twenty queries are matched to this landscape. MUOS spends $200$ evaluations as one start of $20+180$. Sixty-three of the improvement steps are uniform draws in $\mathcal{F}$, and the other $117$ maximize expected improvement at $\xi=0.1$. The Halton design reaches $C=0.951$ at $\delta i_y=-14~\mathrm{km}$. A uniform draw reaches the southern band at $C=0.963$ on evaluation $32$, and expected improvement finishes at $C=0.9676$ on evaluation $196$. Those uniform draws are what make the comparison in Figure~\ref{fig:sim-muos-gp} possible: over the feasible cells the mean absolute difference between the process and the analytic slice is $0.062$ and the correlation is $0.80$, and the cell nearest the screen design agrees to $0.0001$. The trench along $\delta i_y=0$ is where the process stays high while the analytic map falls to zero. Starlink spends $480$ evaluations as sixteen starts of $20+10$ at $\xi=0$. The Halton design already reaches $C=0.9938$, and the remaining ten steps never beat it. The spread across starts is $0.009$. GPS used expected improvement to find a band. MUOS used a long, partly uniform loop to map the field and then polish one band. Starlink uses extra starts to map a field that is high in more than one place, and leaves polish to Orekit.
+
+The compliance fields record those landscapes. Mean $C$ over the screen is $0.803$ for GPS, $0.907$ for MUOS, and $0.863$ for Starlink. GPS is the lowest because of the dark trough at small $\delta i_y$; eight starts and twenty greedy steps are matched to walking out of that trough. The MUOS field has two bands and a shallower trench, the uniform draws sample both signs of $\delta i_y$, and the expected-improvement queries gather in the southern band. Starlink's mean sits between them because the $80~\mathrm{km}$ box mixes a bright along-track cluster with a dark rim; sixteen starts are matched to that mix.
+
+Orekit sees the same split. GPS moves the screen seed by a kilometer along-track, from $\delta\lambda=+2.11~\mathrm{km}$ to $+1.36~\mathrm{km}$, and the Orekit score $C=0.9409$ matches the analytic screen. MUOS stays in the southern band, moves $\delta\lambda$ from $+4.71~\mathrm{km}$ to $+4.78~\mathrm{km}$ and $\delta i_y$ from $-27.10~\mathrm{km}$ to $-27.18~\mathrm{km}$, and scores $C=0.9667$. Starlink is where the local loop does the work the screen left it: it keeps the along-track cluster, moves $\delta\lambda$ from $+28.6~\mathrm{km}$ to $+30.6~\mathrm{km}$ and $\delta i_y$ from $+15.0~\mathrm{km}$ to $+11.9~\mathrm{km}$, and raises $C$ from $0.9931$ to $0.9961$. The short Starlink improvement loop is therefore doing what it was asked to do: identify a candidate in a large, high-$C$ set and hand it to the shared refinement.
+
+What $C$ is counting follows the delay bin, which is the one physical parameter that still follows the illuminator. GPS at $73.3~\mathrm{m}$ has $\sigma$ concentrated near the cutoff and $C=0.9409$ over $9799$ specular points. MUOS at $19.5~\mathrm{m}$ reaches $C=0.9667$ over $3843$ specular points. Starlink at $0.312~\mathrm{m}$ reaches $C=0.9961$ over $163863$ specular points. The cutoff marked on each histogram is $\sigma_{\min}=0.338$. The histograms change because $\delta_\tau=\alpha_\tau c/B$ changes.
+
+Taken together, the three runs are one algorithm under three allocations. GPS is the reference MEO search in a $50~\mathrm{km}$ box. MUOS is one start in a $40~\mathrm{km}$ box with a $1~\mathrm{km}$ floor on the screen, and a long improvement loop that spends $35\%$ of its steps on uniform draws so the surrogate can be compared with the field. Starlink is an opened box, more starts, and a short improvement loop on an expensive catalog. The deputy that comes back follows those choices: a close cross-track ellipse for GPS, a cross-track ellipse of about $27~\mathrm{km}$ for MUOS, and an along-track offset for Starlink.
+
+\section{Single receiver separated by time}
+\label{sec:sim-sequential}
+
+Instead of using a second receiver, consider the case explored by Bhattacharjee with a single receiver taking multiple measurements separated in time\cite{Bhattacharjee2026}. The same three quantities score a second look taken by the chief itself by treating the deputy as the chief orbit 3.5 seconds -- Seven delay--Doppler maps at the CYGNSS cadence of $0.5~\mathrm{s}$ -- later. On the CYG01 mean orbit that interval is the along-track arc $an\Delta t=26.81~\mathrm{km}$. The receiver at the later time is entered as a deputy with that arc alone, $\delta\lambda=+26.81~\mathrm{km}$ and $\delta e_x=\delta e_y=\delta i_y=0$. The elements are prescribed. The catalog, the cutoff, and the overlap condition are the GPS ones of Section~\ref{sec:sim-gps}: $85$ chief orbits, $9809$ specular points, $\sigma_{\min}=0.338$, overlap factor $\alpha=1$ on the three-chip GPS path, and incidence at most $60^\circ$.
+
+\begin{table}[H]
+    \centering
+    \caption{A receiver $3.5~\mathrm{s}$ later on its own orbit, and the refined GPS deputy of equation~\eqref{eq:sim-design}, scored on the same CYG01 mean-element GPS catalog. The Orekit score of that deputy is $C=0.9409$ over $9799$ specular points. Here both columns use the $9809$-point mean-element catalog, so the comparison is on one geometry.}
+    \label{tab:sim-sequential}
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+         & $+3.5~\mathrm{s}$ & Refined GPS \\
+        \midrule
+        $C$ & $0$ & $0.9413$ \\
+        Specular points & $9809$ & $9809$ \\
+        Overlap failures & $0$ & $0$ \\
+        Points with $\sigma<\sigma_{\min}$ & $9809$ & $576$ \\
+        Median $\sigma$ & $0.081$ & $2.33$ \\
+        10th percentile of $\sigma$ & $0.016$ & $0.574$ \\
+        Mean $R(\sigma)$ & $0.136$ & $0.960$ \\
+        Relative distance & $26.77$--$26.85~\mathrm{km}$ & $0.63$--$29.06~\mathrm{km}$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+The overlap condition passes at every specular point. A $26.8~\mathrm{km}$ along-track shift leaves the estimated deputy specular point inside the three-chip zone. The delay score carries the time separation. The median of $\sigma$ is $0.081$, below the floor $\sigma=1/\sqrt{96}\approx 0.102$ at which $R(\sigma)$ leaves zero, and the 90th percentile is $0.166$. Every specular point in Figure~\ref{fig:sim-sequential} lies to the left of $\sigma_{\min}=0.338$. The mean of $R(\sigma)$ over the catalog is $0.136$, which is the predicted share of weighted ambiguous pairs that a measurement $3.5~\mathrm{s}$ later resolves. Compliance against the formation cutoff is $C=0$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_gps_sequential.png}
+    \caption{SigDDGI of a receiver $3.5~\mathrm{s}$ later on the CYG01 mean orbit, $\delta\lambda=+26.81~\mathrm{km}$ and the other relative elements zero. The line is $\sigma_{\min}=0.338$. All $9809$ specular points fall to the left of it, so $C=0$. The mean resolvable fraction on this catalog is $R=0.136$.}
+    \label{fig:sim-sequential}
+\end{figure}
+\FloatBarrier
+
+The refined GPS deputy, placed on this same catalog, reaches $C=0.9413$, a median $\sigma$ of $2.33$, and a mean $R(\sigma)$ of $0.960$. The time separation and that deputy are two points in the same four-element space. SigDDGI, the overlap condition, and $R(\sigma)$ score both of them, and they predict that seven maps from one receiver resolve about fourteen percent of the weighted pairs.
+
+The same along-track deputy, scored on every CYGNSS mean orbit with an L1 record on 2026-01-10, returns the same compliance. Those records are CYG01 through CYG05, CYG07, and CYG08. Each satellite uses its own GPS repeating-track window and the same cutoff and overlap condition, and the deputy is that satellite $3.5~\mathrm{s}$ later, and each of them found identical results to CYG01, all specular points passed the overlap condition, but none had enough $\sigma$ to pass the SigDDGI threshold.
+
+The along-track shift and the Doppler gradient share the receiver velocity, which is why this zero repeats. Equation~\eqref{eq:ddgi-g} writes the tangential gradient as a transmitter term plus a receiver term. Each term is that body's velocity perpendicular to its look, divided by its range, and projected into the tangent plane. A displacement along $\mathbf{v}_c$ changes the receiver look by the receiver term, and the specular point walks with the receiver along the ground track. At GPS range the receiver term dominates, so the gradient lies near along-track and the iso-Doppler direction $\hat{\mathbf{e}}=\hat{\mathbf{n}}\times\hat{\mathbf{g}}$ lies near cross-track. On these seven catalogs the absolute cosine of $\hat{\mathbf{e}}$ with the tangent cross-track axis has median $0.989$, and $\hat{\mathbf{e}}$ is the nearer of the two axes at every specular point. The absolute cosine with along-track has median $0.15$, so the gradient sits $9^\circ$ off along-track at the median and $24^\circ$ off at the 90th percentile. The score $s$ keeps the part of the along-track look change that this angle leaves along $\hat{\mathbf{e}}$. That part stays below $\sigma_{\min}$ on every specular point: the median of $\sigma$ runs from $0.078$ to $0.085$, and the 90th percentile is at most $0.166$.
+
+A LEO illuminator changes the balance inside \eqref{eq:ddgi-g}. The same $3.5~\mathrm{s}$ deputy on the CYG01 mean orbit, scored against Xona, is that case. Xona closes with the chief in $23$ orbits and the catalog holds $2486$ specular points inside the same incidence limit and overlap condition. Pulsar X1 uses the $1.023~\mathrm{Mcps}$ code, so the delay bin stays the GPS value of $73.3~\mathrm{m}$ and the comparison is the geometry. The transmitter piece of the gradient is $0.39$ of the receiver piece at the median. The absolute cosine of $\hat{\mathbf{e}}$ with along-track rises from $0.15$ on the GPS catalog to $0.28$, and the gradient sits $16^\circ$ off along-track at the median and $37^\circ$ off at the 90th percentile. Compliance is $C=0.860$, the median of $\sigma$ is $0.664$, and the mean of $R(\sigma)$ is $0.921$. The overlap condition passes at every specular point, and $349$ points remain below $\sigma_{\min}$. Figure~\ref{fig:sim-sequential-xona} is that distribution. The peak lies just to the right of the cutoff, and a tail remains to its left.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_xona_sequential.png}
+    \caption{SigDDGI of a receiver $3.5~\mathrm{s}$ later on the CYG01 mean orbit, scored on the Xona catalog. $\delta\lambda=+26.81~\mathrm{km}$ and the other relative elements are zero. The line is $\sigma_{\min}=0.338$. Of the $2486$ specular points, $2137$ fall to the right of it, so $C=0.860$. The mean resolvable fraction on this catalog is $R=0.921$.}
+    \label{fig:sim-sequential-xona}
+\end{figure}
+\FloatBarrier
+
+The Starlink slice in Figure~\ref{fig:sim-starlink-heatmap} shows the same opening in the design space: along $\lvert\delta i_y\rvert<4~\mathrm{km}$ the mean compliance is $0.804$ and the maximum is $0.996$.
+
+\section{Geometric contour assumptions}
+\label{sec:sim-contours}
+
+The resolvable fraction treats an iso-delay contour as the ellipse of the quadratic excess path and an iso-Doppler contour as a straight line of constant $\chi$. Both are local statements at the specular point. This section measures how far from that point the statements still match the path and the Doppler on the ellipsoid.
+
+Six specular points were taken from the CYG01 GPS catalog, at incidence angles $20.5^\circ$, $33.4^\circ$, $42.9^\circ$, $50.4^\circ$, $55.8^\circ$, and $58.6^\circ$. At each point the tangent plane is spanned by $\hat{\mathbf{e}}$ and the in-plane direction perpendicular to it. The local model is a quadratic form for the excess path and a linear form for the Doppler, both fit by central differences at a $250~\mathrm{m}$ step on the GRS80 ellipsoid. The comparison values are the bistatic path and Doppler at the same tangent coordinates after projection onto the ellipsoid. At each surface distance the residual is the largest absolute error among the azimuths $0^\circ$, $30^\circ$, $45^\circ$, $60^\circ$, and $90^\circ$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{sim_cyg01_gps_contour_error.png}
+    \caption{Excess-path error of the quadratic iso-delay model and Doppler error of the linear iso-Doppler model, on the six GPS specular points of Section~\ref{sec:sim-contours}. The curve is the median and the band runs from the minimum to the maximum. The dashed line is the median surface radius of the three-chip iso-delay, $37.4~\mathrm{km}$. The horizontal line is one bin: $73.3~\mathrm{m}$ of path on the left and $500~\mathrm{Hz}$ of Doppler on the right.}
+    \label{fig:sim-contours}
+\end{figure}
+\FloatBarrier
+
+Figure~\ref{fig:sim-contour-ddm} draws the same comparison as the contours on the tangent plane, for the ends of that incidence set and out to the same $80~\mathrm{km}$. Solid curves are the bistatic iso-delay and iso-Doppler level sets on the ellipsoid. Dashed curves are the elliptical iso-delay and the linear iso-Doppler of the local fit, at the same levels. Along $\hat{\mathbf{e}}$ the three-chip ellipse lies at $26.3~\mathrm{km}$ on the $20.5^\circ$ geometry and at $55.9~\mathrm{km}$ on the $58.6^\circ$ geometry, and the bistatic ring at that excess path lies at $27.9~\mathrm{km}$ and $62.3~\mathrm{km}$. The ellipse lies inside the bistatic ring on both maps. The offset is $1.6~\mathrm{km}$ at the lower incidence, where the excess path grows quickly, and $6.4~\mathrm{km}$ at the higher incidence. The linear iso-Doppler lines stay with the bistatic curves across the $20.5^\circ$ map. On the $58.6^\circ$ map the bistatic curves bend away from those lines near the edge of the window. The Doppler lines lie farther apart there, and a residual that remains inside one $500~\mathrm{Hz}$ bin shifts the contour by a few kilometers.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{sim_cyg01_gps_contour_ddm.png}
+    \caption{Delay--Doppler contours on the tangent plane out to $80~\mathrm{km}$, for the GPS specular points at incidence $20.5^\circ$ and $58.6^\circ$. Solid curves are the bistatic iso-delay and iso-Doppler contours on the ellipsoid. Dashed curves are the elliptical iso-delay and the linear iso-Doppler fit at the specular point. The innermost delay contour is the three-chip ring. On the left the further delay levels are every $6$ chips through $42$ chips, and the Doppler levels are every $1.5~\mathrm{kHz}$. On the right the delay levels are every $3$ chips through $18$ chips, and the Doppler levels are every $1~\mathrm{kHz}$.}
+    \label{fig:sim-contour-ddm}
+\end{figure}
+\FloatBarrier
+
+The three-chip iso-delay, which is the outer ring of $R(\sigma)$ and the path used by the overlap condition, stands $26.3$ to $55.9~\mathrm{km}$ from the specular point on these six geometries. The median radius is $37.4~\mathrm{km}$. The excess-path error reaches one GPS delay bin at a median distance of $22.9~\mathrm{km}$, and the closest of the six crossings is $14.2~\mathrm{km}$. A quarter of a delay bin is reached at a median distance of $6.1~\mathrm{km}$. At the three-chip ring itself the path error is $0.44$ to $3.04$ delay bins, with median $1.90$. The outer rings of the sum in $R(\sigma)$ are the ones that have left the ellipse, and that departure is the gap between the dashed ellipse and the solid ring in Figure~\ref{fig:sim-contour-ddm}. The inner rings sit closer to the specular point, where the same curves in Figure~\ref{fig:sim-contours} are still a fraction of a bin.
+
+The Doppler residual at the three-chip ring is $59$ to $114~\mathrm{Hz}$, with median $68~\mathrm{Hz}$, against the $500~\mathrm{Hz}$ bin of the receiver. On the two geometries of lowest incidence the Doppler error reaches one such bin at $75~\mathrm{km}$ and $80~\mathrm{km}$. On the other four it stays inside one bin out to $80~\mathrm{km}$. Through the window that $R(\sigma)$ sums, the straight iso-Doppler line holds to a fraction of a Doppler bin, and the bend on the $58.6^\circ$ panel of Figure~\ref{fig:sim-contour-ddm} is that residual on the surface.
+
+\section{Navigation error on the GPS deputy}
+\label{sec:sim-nav}
+
+The refined GPS deputy is held at equation~\eqref{eq:sim-design} and scored on the mean-element catalog of Section~\ref{sec:sim-sequential}. Its unperturbed compliance on that catalog is $C=0.9413$. Uncertainty enters as a Gaussian perturbation of this relative state. The along-track element $\delta\lambda$ and the cross-track element $\delta i_y$ are drawn with standard deviation $10~\mathrm{m}$, $100~\mathrm{m}$, or $1~\mathrm{km}$. The eccentricity components are drawn with standard deviation equal to that length divided by the chief semimajor axis, so the radial amplitude of the relative ellipse is the same length. Each level uses $24$ independent draws, and $C$ is recomputed from the perturbed state.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sim_cyg01_gps_nav_error.png}
+    \caption{Compliance of the refined GPS deputy after a Gaussian perturbation of its relative state. The dashed line is the unperturbed score on this catalog, $C=0.9413$. Each marker is the mean of $24$ draws, and the bars run from the 10th to the 90th percentile.}
+    \label{fig:sim-nav}
+\end{figure}
+\FloatBarrier
+
+At $10~\mathrm{m}$ the mean is $0.9413$ and the 10th to 90th percentile runs from $0.9413$ to $0.9414$, which is one specular point in $9809$. At $100~\mathrm{m}$ the mean is $0.9412$ and the percentile band is $0.9410$ to $0.9415$. At $1~\mathrm{km}$ the mean is $0.9402$ and the band is $0.9384$ to $0.9411$. A shift of $\pm 1~\mathrm{km}$ in $\delta i_y$ alone moves $C$ to $0.9397$ and $0.9386$. The same shift in $\delta\lambda$ leaves $C$ at $0.9411$ and $0.9414$. A state error at the scale of the GPS delay bin of $73.3~\mathrm{m}$, and a state error an order of magnitude past it, both leave the compliance of this deputy within a few thousandths of the unperturbed score.

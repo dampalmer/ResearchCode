@@ -1,0 +1,32 @@
+{
+  "constellation": "Starlink",
+  "design": {
+    "delta_lambda_km": 30.582513275392937,
+    "delta_ex": 0.0002442617125284235,
+    "delta_ey": 7.838918730364541e-05,
+    "delta_iy_km": 11.876220863277538,
+    "C_kappa": 0.996143119557191,
+    "n_viable": 163863
+  },
+  "n": 163863,
+  "n_deputy_converged": 163863,
+  "C_sigddgi": 0.996143119557191,
+  "C_true": 0.9638478485075948,
+  "R_cut": 0.8729197422999667,
+  "agreement": 0.9602472797397826,
+  "mean_R_sigma": 0.9973049604171672,
+  "mean_R_true": 0.9886010985709096,
+  "median_sep_km": 15.559230405622776,
+  "overlap_newton_fail": 0,
+  "overlap_true_fail": 0,
+  "n_with_pairs": 163000,
+  "pair_visibility": {
+    "n_pairs": 7344797,
+    "n_resolved_one": 165,
+    "n_resolved_both": 7250153,
+    "n_unresolved_neither": 44,
+    "n_unresolved_both": 94435
+  },
+  "median_abs_R_diff": 5.89261383514561e-05,
+  "catalog": "/home/dmpalmer/CYGNSS/Optimizer/formation_optimization/figures/true_deputy_sp_starlink.npz"
+}

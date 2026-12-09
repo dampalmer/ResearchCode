@@ -1,3 +1,10 @@
-
 # Large local-only files
 Miniconda3-latest-Linux-x86_64.sh
+
+# Local Python environment and bytecode
+.venv/
+__pycache__/
+*.py[cod]
+
+# CYGNSS L1 science files are about 1 GB each. GitHub rejects files over 100 MB.
+CYGNSS_proximity_app/CYGNSS_data/raw_data/*.nc

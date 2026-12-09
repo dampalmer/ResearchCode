@@ -1,0 +1,209 @@
+\ProvidesFile{ch-optimization.tex}[2026-11-05 optimization chapter]
+
+
+\chapter{OPTIMIZATION ALGORITHM}
+
+\section{Mission parameters}
+\label{sec:mission-parameters}
+
+The search for a passively bounded deputy is constrained by mission-level choices that fix the design space before any cost evaluation. The overlap condition of Section~\ref{sec:overlap-gate} is the requirement that the deputy measure the same glistening zone as the chief. The separation it uses is the first-order estimate of Section~\ref{sec:overlap}. The SigDDGI threshold of Section~\ref{sec:ddgi} filters for resolved specular points inside that zone. A maximum relative distance bounds the region the search is allowed to cover. The evaluation time span sets how much transmitter geometry is sampled.
+
+The search coordinates are the four free relative elements of the $J_2$-invariant slice derived in Section~\ref{sec:j2inv}: $\delta\lambda$, $\delta e_x$, $\delta e_y$, and $\delta i_y$. Those conditions keep the formation from accumulating secular drift. On that slice, $\delta\lambda$ is an along-track offset, $(\delta e_x,\delta e_y)$ draw the in-plane relative ellipse, and $\delta i_y$ sets the cross-track amplitude.
+
+\subsection{Overlap condition and search bound}
+\label{sec:mission-constraints}
+
+The principal measurement requirement is the \textbf{overlap condition} of Section~\ref{sec:overlap-gate}. A specular point is kept only when the estimated deputy specular point lies inside a chosen multiple of the iso-delay ring of excess path $\tau_{\mathrm{gz}}$ that bounds the shared glistening zone. That is the check that the two receivers are measuring the same patch of surface. The \textbf{SigDDGI objective} is the fraction of viable specular points that pass this condition and satisfy $\sigma\ge\sigma_{\min}$. Requiring every viable specular point to do both is generally impossible, so the optimizer maximizes that fraction. The threshold $\sigma_{\min}$ is a design choice, read from $R(\sigma)$ for the scoring-ring layout in use. The value $\alpha=1$ places the estimated deputy specular point inside the chief's ring.
+
+A maximum relative distance was introduced to keep the specular points in one glistening zone. Specular separation is set by the look difference at the surface, equation~\eqref{eq:overlap}, and a formation that stays inside a generous distance envelope can still place the deputy specular point outside the chief's zone. The overlap condition is the check that imposes the shared zone directly. The \textbf{relative-distance constraint} is kept as the limit on the search. Over one relative cycle the relative distance must stay at most $d_{\mathrm{hi}}$, and an optional lower bound $d_{\mathrm{lo}}$ may be set. The lower bound is a keep-out distance, the margin that reduces the chance of the chief and the deputy occupying the same point. Those bounds are design choices. That set is the feasible region $\mathcal{F}$ of Section~\ref{sec:distance-constraint}. The overlap condition and the SigDDGI threshold are the scalar objective $C$ of Section~\ref{sec:bo}.
+
+\subsection{Time span}
+\label{sec:time-span}
+
+Each cost evaluation scores compliance over a finite window of chief--transmitter geometry. The window has to be long enough that the relative phasing of the transmitters is representative, and short enough that each candidate can still be scored with the averaged \(J_2\) dynamics inside the search. The score itself is the compliant fraction \(C\) of Section~\ref{sec:bo}. ``Averaged-\(J_2\) score'' means that same fraction evaluated with those dynamics, not a second figure of merit.
+
+The length is a repeating space track. Let \(T_c=2\pi\sqrt{a_c^3/\mu}\) be the Keplerian period of the chief, and let \(T_t\) be the median orbital period of a transmitter fleet, taken from the median mean motion of that fleet. Transmitters in one fleet differ by minutes, so the median is the clock used for the fleet. The window is the shortest integer number of chief orbits \(N_c\) on which every fleet being scored has also completed an integer number of orbits \(N_t\),
+\begin{equation}
+N_c\,T_c \approx N_t\,T_t.
+\label{eq:repeat}
+\end{equation}
+For a candidate $N_c$ the transmitter count is the nearest integer,
+\begin{equation}
+N_t=\mathrm{round}\!\left(N_c\frac{T_c}{T_t}\right),
+\label{eq:repeat-nt}
+\end{equation}
+and the closure of that pair is
+\begin{equation}
+\frac{\lvert N_c T_c-N_t T_t\rvert}{N_t T_t}.
+\label{eq:eval-window}
+\end{equation}
+The accepted window is the smallest $N_c\ge 1$ for which $N_t\ge 1$ and this closure is at most $\varepsilon=0.002$ for every fleet in the score. One fleet is scored on its own repeat. Several fleets share the shortest $N_c$ that closes all of them together, so a pooled compliance still sees each fleet through a whole number of orbits. Because $T_c$ is set by $a_c$, the same fleet yields a different $N_c$ on a different chief.
+
+A repeat keeps $C$ from being the score of one atypical pass. Over an integer number of transmitter orbits the chief ground track and the transmitter geometry recur, up to the closure $\varepsilon$. Samples inside the window are taken at a fixed cadence $\Delta t$. Each viable specular point is one sample in $C$, and concurrent transmitters at one epoch are not averaged, so a longer window increases $N$ and tightens the estimate of compliance without changing the definition of $\sigma$.
+
+\section{Overlap condition}
+\label{sec:overlap-gate}
+
+The overlap condition is the test applied to one specular point. The glistening zone is the whole illuminated patch, set by the surface slopes~\cite{ZavorotnyVoronovich2000}. The condition does not redraw that patch. It asks whether the deputy specular point still lies inside an iso-delay ring that is used as a boundary on the shared part of the zone. The deputy specular point is the estimate of Section~\ref{sec:overlap}, so the separation is \(\lVert\bm{\gamma}_d\rVert/h_\gamma\) from equation~\eqref{eq:deputy-sp}. The catalog already holds the chief specular point, the transmitter and chief looks, and the curvature \(h_e\) along \(\hat{\mathbf{e}}\). For the deputy position of the candidate, the delay gradient \(\bm{\gamma}_d\) is formed at that same surface point, and \(h_\gamma\) is recomputed from equation~\eqref{eq:ddgi-he} along \(\hat{\bm{\gamma}}_d\).
+
+The excess path of that boundary ring does not scale with the chip length of the signal being scored. The chip length remains only inside \(\delta_\tau\) for \(\sigma\). Let \(\tau_{\mathrm{gz}}\) be the excess path chosen for the ring. That path is a mission parameter. It is a stand-in for the shared glistening zone, not a definition of the zone. Along \(\hat{\mathbf{e}}\), the quadratic expansion of Hajj and Zuffada gives the iso-delay ring of excess path \(\tau_{\mathrm{gz}}\) the radius~\cite{HajjZuffada2003}
+\begin{equation}
+r_{\mathrm{gz}}=\sqrt{\frac{2\tau_{\mathrm{gz}}}{h_e}},
+\label{eq:r3}
+\end{equation}
+the half-width of the ring in the iso-Doppler direction. The condition keeps a specular point when the estimated separation of the specular points satisfies
+\begin{equation}
+\frac{\lVert\bm{\gamma}_d\rVert}{h_\gamma}
+\le
+\alpha\,r_{\mathrm{gz}}.
+\label{eq:overlap}
+\end{equation}
+The overlap parameter $\alpha$ is a chosen multiple of that radius. The value $\alpha=1$ places the estimated deputy specular point inside the ring, and $\alpha=2$ is the value at which two such rings would touch. A specular point that fails the condition stays in the sample count $N$ of equation~\eqref{eq:C} and is left out of the compliant count, so it lowers $C$. The test does not alter $\sigma$: a specular point can clear $\sigma_{\min}$ and still fail the condition. When $\bm{\gamma}_d$ vanishes, the separation is zero and the condition holds.
+
+\section{Distance Constraint}
+\label{sec:distance-constraint}
+
+The overlap condition decides, specular by specular, whether the deputy is measuring the chief's glistening zone. Where the optimizer is allowed to look is a separate choice. Membership in $\mathcal{M}$ prevents secular escape under averaged $J_2$~\cite{Alfriend2010FormationFlying}, and the free coordinates can still draw a relative orbit far outside any formation worth scoring. The maximum-distance constraint is the bound on that search region. Over one relative cycle (one period of the argument of latitude $u$, or one orbit of averaged ROE propagation), define
+\begin{equation}
+d_{\min}(\mathbf{x}_{\mathrm{roe}}) = \min_u \bigl\|\delta\mathbf{r}(u;\mathbf{x}_{\mathrm{roe}})\bigr\|,
+\qquad
+d_{\max}(\mathbf{x}_{\mathrm{roe}}) = \max_u \bigl\|\delta\mathbf{r}(u;\mathbf{x}_{\mathrm{roe}})\bigr\|.
+\end{equation}
+The \textbf{jointly feasible} set is
+\begin{equation}
+\mathcal{F}
+=
+\bigl\{\,
+\mathbf{x}_{\mathrm{roe}}\in\mathcal{M}:\;
+d_{\mathrm{lo}} \le d_{\min}(\mathbf{x}_{\mathrm{roe}})
+\le d_{\max}(\mathbf{x}_{\mathrm{roe}}) \le d_{\mathrm{hi}}
+\,\bigr\},
+\label{eq:F}
+\end{equation}
+with prescribed upper bound $d_{\mathrm{hi}}$ and optional lower bound $d_{\mathrm{lo}}$. Designs outside this bound are not scored. The lower bound is a keep-out distance on the relative orbit. It is the margin that reduces the chance of the chief and the deputy occupying the same point, and it may be left unset. The numerical values of both bounds are design choices; the shared-zone requirement stays with the overlap condition.
+
+Figure~\ref{fig:bo-distance} shows why a finite upper bound is imposed at all. It is an eight-start GPS search on CYG02, scored over $31$ chief orbits with the overlap condition on. Each point is one evaluated design, placed at the maximum relative distance of its cycle and colored by start. Compliance clusters near $0.9$ when that maximum is about $20$ to $30~\mathrm{km}$, and the cloud falls as the maximum approaches $50~\mathrm{km}$, where scores near $0.6$ are common. The decline follows from the overlap requirement. A larger separation moves the deputy specular point off the chief's glistening zone, so more specular points fail the condition and $C$ drops. A bound $d_{\mathrm{hi}}$ therefore keeps the search in the part of the space where the overlap condition can still be met.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{bo_distance.png}
+    \caption{Compliance of an eight-start CYG02--GPS screen against the maximum relative distance of each design over one cycle. The overlap condition is on. Compliance falls as that maximum grows; the dashed line at $50~\mathrm{km}$ sits where scores have already declined.}
+    \label{fig:bo-distance}
+\end{figure}
+\FloatBarrier
+
+\subsection{Evaluation method}
+\label{sec:distance-eval}
+
+The linear mapping in equation~\eqref{eq:map-manifold} describes relative position at a single argument of latitude. To apply the distance bound over a full relative cycle, each candidate $\mathbf{x}_{\mathrm{roe}}$ is propagated under the averaged ROE dynamics of equation~\eqref{eq:eoms} for one chief orbital period, after which $\delta\bm{\alpha}(t)$ is mapped through the first-order Hill map with the evolving chief argument of latitude. The resulting maximum relative distance $\max_u\|\delta\mathbf{r}\|$ (and optional minimum $\min_u\|\delta\mathbf{r}\|$) decide membership in $\mathcal{F}$. Although every candidate must be checked, the ROE integration is inexpensive, and one orbit is short enough that the check remains tractable inside the optimizer.
+
+A frozen-ROE evaluation of equation~\eqref{eq:map-manifold} over $u\in[0,2\pi)$ is available as a still-cheaper screen; the default joint check for search uses the propagated ROE mapping above. The relative distance $\|\mathbf{r}_d-\mathbf{r}_c\|$ in ECI under the same averaged dynamics is a stricter geometric truth when needed for diagnostics.
+
+\subsection{Feasible region}
+\label{sec:feas}
+
+Single-DOF extrema---the largest $\lvert\delta\lambda\rvert$, $\lvert\delta e_x\rvert$, $\lvert\delta e_y\rvert$, or $\lvert\delta i_y\rvert$ that is feasible when the other three free ROEs are zero---define a signed hyperrectangle
+\begin{equation}
+\mathcal{B}
+=
+\prod_{i=1}^{4}[-\beta_i,\, \beta_i]
+\end{equation}
+used only as an outer box for sampling. $\mathcal{B}$ is \emph{not} jointly feasible: relative-motion components add, so most of the hyperrectangle violates equation~\eqref{eq:F}. Feasibility is always a property of the full four-vector.
+
+Fixing two free coordinates at zero and rasterizing the other pair yields two-dimensional feasibility maps that visualize the shape of $\mathcal{F}$ in selected planes. Such slices are diagnostic; the search itself operates in the full four-space. Figure~\ref{fig:feasible-region} shows these planar cross sections for a chosen $d_{\mathrm{hi}}$ with $d_{\mathrm{lo}}$ unset. The admitted set is the part of each plane that stays inside that bound. The two coordinates that are not on the axes of a slice are held at zero.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{feasible_region.png}
+    \caption{Planar slices of the search region for a chosen upper bound $d_{\mathrm{hi}}$, with $d_{\mathrm{lo}}$ unset. Green cells stay inside that bound over one relative cycle. In each slice the two free coordinates that are not on the axes are held at zero.}
+    \label{fig:feasible-region}
+\end{figure}
+
+If $\mathbf{w}\in\mathcal{B}$ is jointly infeasible, any $\mathbf{x}_{\mathrm{roe}}$ in the same orthant (no opposite signs) with $\lvert x_{\mathrm{roe},i}\rvert\ge\lvert w_i\rvert$ for all $i$ is farther from the ROE origin along every axis and is treated as infeasible without a new distance evaluation. This orthant-aware dominance speeds rejection sampling but is a sufficient, not necessary, test.
+
+\section{Bayesian Optimization}
+\label{sec:bo}
+
+All searches optimize the four free elements $\mathbf{x}_{\mathrm{roe}}=(\delta\lambda,\delta e_x,\delta e_y,\delta i_y)$ of Section~\ref{sec:j2inv} over $\mathcal{F}$. The map $\mathbf{x}_{\mathrm{roe}}\mapsto C(\mathbf{x}_{\mathrm{roe}})$ is an expensive deterministic black box: each evaluation propagates relative dynamics over the window of Section~\ref{sec:time-span}, reuses a precomputed specular catalog, and scores the pooled specular points with SigDDGI and the overlap condition. Bayesian optimization~\cite{Garnett2023,Jones1998,Snoek2012,Mockus1978} maintains a Gaussian-process (GP) surrogate of $C$ and chooses new points with expected improvement (EI), subject to $\mathbf{x}_{\mathrm{roe}}\in\mathcal{F}$.
+
+\subsection{Theory and setup}
+\label{sec:bo-theory}
+
+\subsubsection{Compliance objective}
+Each viable chief--transmitter specular point is one sample. For a candidate $\mathbf{x}_{\mathrm{roe}}$ let $\{\sigma_j\}$ be the pooled SigDDGI values over the evaluation window, as defined in Section~\ref{sec:ddgi}. A specular point is compliant when it clears the SigDDGI threshold and the overlap condition of equation~\eqref{eq:overlap} holds. Compliance is
+\begin{equation}
+C(\sigma_{\min})
+=
+\frac{1}{N}
+\#\Bigl\{j:\;
+\sigma_j\ge\sigma_{\min},\;
+\frac{\lVert\bm{\gamma}_{d,j}\rVert}{h_{\gamma,j}}\le\alpha\,r_{\mathrm{gz},j}
+\Bigr\},
+\label{eq:C}
+\end{equation}
+with $N=\lvert\{\sigma_j\}\rvert$. The threshold $\sigma_{\min}$ is a design choice. A specular point that fails the condition remains in $N$ and is left out of the numerator, so it lowers $C$. If $N=0$, the design is treated as worst-case compliance ($C=0$) for search purposes. Concurrent transmitters at one epoch are not averaged; when several fleets are active, the $\sigma$ samples are pooled before forming a single $C$. The distance bound decides which $\mathbf{x}_{\mathrm{roe}}$ are scored, and $C$ is formed only on that set.
+
+\subsubsection{Input scaling}
+GP math is performed on the unit hypercube obtained by linearly rescaling through the sampling envelope $\mathcal{B}$. Lengthscales are therefore in envelope-normalized coordinates so mixed physical units do not dominate Euclidean kernel distance~\cite{RasmussenWilliams2006,Garnett2023}.
+
+\subsubsection{Initial design on $\mathcal{F}$}
+Because $\mathcal{B}$ is mostly infeasible, space-filling designs on $\mathcal{B}$ alone waste evaluations. The initial design is drawn from $\mathcal{B}\cap\mathcal{F}$ by quasi-Monte Carlo (e.g.\ scrambled Halton sequences~\cite{Halton1960,Niederreiter1992}) with rejection against the joint distance constraint, optionally with orthant-aware monotone pruning of known-infeasible witnesses~\cite{Garnett2023}.
+
+\subsubsection{Mean function and surrogate}
+A constant-mean GP with a Mat\'ern kernel of class $5/2$ and automatic relevance determination (ARD)~\cite{RasmussenWilliams2006,Garnett2023},
+\begin{equation}
+k(\mathbf{z},\mathbf{z}')
+=
+\sigma_f^2
+\Bigl(1+\sqrt{5}\,r_{\mathrm{k}}+\tfrac{5}{3}r_{\mathrm{k}}^2\Bigr)e^{-\sqrt{5}\,r_{\mathrm{k}}},
+\qquad
+r_{\mathrm{k}}
+=
+\Bigl(\sum_{i=1}^{4}\frac{(z_i-z_i')^2}{\ell_{\mathrm{GP},i}^2}\Bigr)^{1/2},
+\label{eq:matern}
+\end{equation}
+with a tiny fixed nugget for numerical stability of the Gram matrix (the simulator is noise-free). Paths of this kernel are twice mean-square differentiable: smoother than the class-$3/2$ Mat\'ern kernel, and less stiff than the squared-exponential kernel~\cite{RasmussenWilliams2006,Garnett2023}. The coordinate $\mathbf{z}$ is $\mathbf{x}_{\mathrm{roe}}$ after the linear map onto the unit hypercube. The mean function is the constant $m(\mathbf{z})\equiv m_0$; it is concentrated out by ordinary kriging,
+\begin{equation}
+\hat m_0
+=
+\frac{\mathbf{1}^\top K^{-1}\mathbf{y}_C}{\mathbf{1}^\top K^{-1}\mathbf{1}},
+\end{equation}
+where $\mathbf{y}_C$ is the vector of compliances already evaluated and $K$ is the Gram matrix of \eqref{eq:matern} at those designs. The signal variance $\sigma_f^2$ and the four length scales maximize the profile log marginal likelihood (empirical Bayes / type-II maximum likelihood)~\cite{RasmussenWilliams2006,Garnett2023}.
+
+\subsubsection{Acquisition} 
+Expected improvement for maximization~\cite{Jones1998,Mockus1978,Garnett2023},
+\begin{equation}
+\mathrm{EI}(\mathbf{z})
+=
+(\hat m_0-\,y_{C,\mathrm{best}}-\xi)\,\Phi(z_{\mathrm{EI}}) + \sigma_{\mathrm{GP}}\,\phi(z_{\mathrm{EI}}),
+\qquad
+z_{\mathrm{EI}}=\frac{\hat m_0-y_{C,\mathrm{best}}-\xi}{\sigma_{\mathrm{GP}}},
+\end{equation}
+is maximized by multi-start local search on the unit cube, where $\sigma_{\mathrm{GP}}$ is the posterior standard deviation of the surrogate, $\phi$ is the standard normal density, and $\Phi$ is the standard normal distribution function. Proposals that leave $\mathcal{F}$ are rejected or replaced by a feasible draw---a hard constraint handling pattern within the sequential design loop~\cite{Garnett2023}. A prescribed fraction of iterations may inject uniform feasible exploration (rather than EI) to reduce premature concentration on a single basin.
+
+\subsubsection{Dependence among the relative elements}
+\label{sec:roe-dependence}
+The four relative elements are coordinates of the design $\mathbf{x}_{\mathrm{roe}}$. The Gaussian variables in the surrogate are the compliances in $\mathbf{y}_C$. Those compliances are jointly normal, and the covariance between two of them is \eqref{eq:matern} evaluated at the two designs. A change in any element changes the distance $r_{\mathrm{k}}$, so the covariance ties the elements together. The surrogate does not give each element its own process, and $C$ is not written as a product of four functions of one element.
+
+The assumption that remains is the shape of $r_{\mathrm{k}}$. Each element has its own length scale $\ell_{\mathrm{GP},i}$, and the sum inside $r_{\mathrm{k}}$ has no cross term such as $(z_1-z_1')(z_4-z_4')$. Neighborhood in the prior is an axis-aligned ellipsoid in $(\delta\lambda,\delta e_x,\delta e_y,\delta i_y)$. A ridge of $C$ that runs diagonally, high along a line $\delta\lambda+c_{\lambda}\,\delta i_y$ and low across that line, is smoother along the ridge than this distance expects. Once evaluations lie on the ridge, the conditioned process can follow it, because the posterior mean is built from the observed compliances. Before those evaluations exist, expected improvement measures a diagonal step as longer than an equal geometric step along one axis, and it can spend trials crossing the ridge.
+
+The searches in Chapter~4 land in a pattern this metric represents directly. High compliance sits in bands of $\delta i_y$, the dependence on $\delta\lambda$ is weaker, and the eccentricity components of the returned designs stay small, so the long direction of the high-$C$ set is nearly aligned with one coordinate. The coupling left out of $r_{\mathrm{k}}$ is applied when a design is scored. Membership in $\mathcal{F}$ is a test on the whole relative orbit, and both $\sigma$ and the overlap condition are computed from the deputy state that all four elements produce together. The surrogate chooses the next feasible design. It is not the model of the relative motion. Separate starts, meaning separate random seeds, are described in Section~\ref{sec:bo-screen}.
+
+\subsection{Multi-start screening}
+\label{sec:bo-screen}
+
+Because $\mathcal{F}$ and $C$ can be multimodal, several independent BO runs with different random seeds are used as a \textbf{screen}: cheap averaged-$J_2$ evaluations identify distinct high-$C$ basins. Distinctness is judged in envelope-normalized design space, not by $C$ alone. Multi-start / multi-run strategies are a standard practical hedge against nonconvex acquisition landscapes~\cite{Garnett2023,Snoek2012}.
+
+A screen uses several independent starts. Each start draws a feasible quasi-Monte Carlo initial design and then follows it with an expected-improvement loop under averaged-$J_2$ scoring. Histories are merged afterward, and near-optimal designs are reported with both a compliance tolerance relative to the global best and a minimum distance in normalized design space so that multiple basins are retained for refinement.
+
+\subsection{High-fidelity refinement}
+\label{sec:refine}
+
+Screening under averaged dynamics does not certify a design under osculating physics. A second stage takes a screened seed and:
+\begin{enumerate}
+    \item builds a \textbf{local box} about the seed inside $\mathcal{B}$ (a fraction of the global envelope width, clipped to $\mathcal{B}$);
+    \item verifies that the local box (or a representative far corner) remains jointly distance-feasible under the cheap check;
+    \item re-scores $C$ with high-fidelity Cowell propagation of chief and deputy~\cite{orekit_13_1_5} (mean orbital elements of the design converted to osculating Cartesian initial conditions via the forward Kozai semimajor-axis map~\cite{Kozai1959}), rebuilding the specular geometry from the high-fidelity chief;
+    \item runs a short, exploit-leaning BO loop inside the local box~\cite{Garnett2023}.
+\end{enumerate}
+Screening and refinement are deliberately separated: the first discovers basins cheaply; the second polishes a known seed under the force model used for mission credibility. This two-fidelity pattern---cheap surrogate for exploration, expensive model for local polish---is consistent with the multi-fidelity intuition in the BO literature~\cite{Garnett2023}, though here the fidelities are dynamical models rather than hierarchical GP kernels.

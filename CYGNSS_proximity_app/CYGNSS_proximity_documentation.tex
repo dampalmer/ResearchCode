@@ -1,0 +1,314 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{graphicx}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    columns=fullflexible
+}
+
+\title{CYGNSS Proximity Application\\User Guide and Technical Reference}
+\author{CYGNSS Proximity Project}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+%==============================================================================
+\section{End User Guide}
+%==============================================================================
+
+This section describes how to run the proximity pipeline and view results.
+All commands assume you are in the project directory:
+\begin{lstlisting}
+cd CYGNSS_proximity_app
+\end{lstlisting}
+(Path relative to the parent \texttt{CYGNSS} repository.)
+
+\subsection{Requirements}
+
+\begin{itemize}[noitemsep]
+    \item Python 3 with packages: \texttt{numpy}, \texttt{pandas}, \texttt{netCDF4}, \texttt{dash}
+    \item Optional: \texttt{python-dateutil}
+    \item \texttt{curl} (for data download)
+    \item Free NASA Earthdata Login: \url{https://urs.earthdata.nasa.gov/}
+    \item PO.DAAC application authorization on your Earthdata profile (search for ``PO.DAAC'' or ``Physical Oceanography'')
+\end{itemize}
+
+\subsection{One-Time Earthdata Setup}
+
+The first download prompts for your Earthdata username and password.
+Credentials are saved in \texttt{\textasciitilde/.netrc}; sessions use \texttt{\textasciitilde/.urs\_cookies}.
+
+To test login only:
+\begin{lstlisting}
+bash CYGNSS_data/raw_data/data_import.sh --auth-only YYYYMMDD
+\end{lstlisting}
+
+If login fails with HTTP 500/502, clear stale cookies and retry:
+\begin{lstlisting}
+rm -f ~/.urs_cookies
+\end{lstlisting}
+
+\subsection{Processing New Data}
+
+Process a single UTC calendar day or an inclusive date range (\texttt{YYYYMMDD}):
+\begin{lstlisting}
+python3 process_proximity_events.py 20260201
+python3 process_proximity_events.py 20260201 20260210
+\end{lstlisting}
+
+\begin{itemize}[noitemsep]
+    \item Earthdata login runs once per invocation (before any downloads).
+    \item Days already recorded in the database are skipped automatically.
+    \item Use \texttt{--force} to replace a day that was processed previously.
+    \item Use \texttt{--no-download} if raw files are already in \texttt{CYGNSS\_data/raw\_data/}.
+    \item Use \texttt{--no-cleanup} to keep raw \texttt{.nc} files after processing.
+    \item Use \texttt{--threshold 100} to change the proximity distance limit in km (default 100).
+\end{itemize}
+
+Check which calendar days are in the database and find gaps:
+\begin{lstlisting}
+python3 process_proximity_events.py --status
+# or
+python3 proximity_db_status.py
+\end{lstlisting}
+
+\subsection{Viewing Results in the Dashboard}
+
+Start the web table (default \url{http://127.0.0.1:8050}):
+\begin{lstlisting}
+python3 proximity_app.py
+\end{lstlisting}
+
+\begin{itemize}[noitemsep]
+    \item The table reads \texttt{CYGNSS\_data/proximity\_events.nc}.
+    \item Click rows to highlight them and show PO.DAAC download links for both satellites on the event's start UTC day.
+    \item The \textbf{Download} column has direct links (browser Earthdata login required).
+    \item Sorting and CSV export are built into the table.
+\end{itemize}
+
+\subsection{Where Data Lives}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Path & Purpose \\
+\midrule
+\texttt{CYGNSS\_data/raw\_data/} & Downloaded L1 NetCDF files (temporary) \\
+\texttt{CYGNSS\_data/pos\_data/} & Extraction script; per-day extracted files \\
+\texttt{CYGNSS\_data/proximity\_events.nc} & Rolling proximity event database \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+%==============================================================================
+\section{Technical Reference}
+%==============================================================================
+
+This section documents how the software is structured, what each component does,
+and where to look when something breaks.
+
+\subsection{Project Layout}
+
+\begin{lstlisting}
+CYGNSS_proximity_app/
+  process_proximity_events.py   # Main pipeline orchestrator
+  proximity_app.py              # Dash dashboard
+  proximity_db_status.py        # Thin wrapper for --status
+  download_and_extract.sh       # Standalone download+extract (one day)
+  test_timestamp_alignment.py   # Diagnostic for grid alignment
+  create_test_data.py           # Synthetic data for algorithm tests
+  CYGNSS_data/
+    raw_data/data_import.sh     # PO.DAAC download + Earthdata auth
+    pos_data/extract_cygnss_data.py
+    proximity_events.nc         # Output database (created at runtime)
+\end{lstlisting}
+
+Paths inside Python scripts are anchored to \texttt{Path(\_\_file\_\_).parent},
+so the project can be run from any working directory as long as the folder layout is preserved.
+
+\subsection{End-to-End Pipeline}
+
+For each calendar day, \texttt{process\_proximity\_events.py} runs:
+
+\begin{enumerate}
+    \item \textbf{Coverage check} --- Skip days listed in the \texttt{processed\_dates} global attribute unless \texttt{--force}.
+    \item \textbf{Earthdata authentication} --- Once per run via \texttt{data\_import.sh --auth-only}.
+    \item \textbf{Download} --- \texttt{data\_import.sh YYYYMMDD} fetches CYGNSS L1 V3.2 files for satellites CYG01--CYG08.
+    \item \textbf{Extract} --- \texttt{extract\_cygnss\_data.py} builds a grid-aligned position file for that day.
+    \item \textbf{Detect} --- Pairwise distances at each aligned timestamp; group into events.
+    \item \textbf{Store} --- Append events to \texttt{proximity\_events.nc}; mark the day in \texttt{processed\_dates}.
+    \item \textbf{Cleanup} --- Delete raw and per-day extracted files (unless \texttt{--no-cleanup}).
+\end{enumerate}
+
+Default proximity threshold: \textbf{100\,km} between spacecraft positions.
+
+\subsection{Data Source and Download (\texttt{data\_import.sh})}
+
+\textbf{Product:} CYGNSS Level 1 V3.2 DDMI from PO.DAAC Cumulus protected archive.
+
+\textbf{URL pattern} (one file per satellite per day):
+\begin{lstlisting}
+https://archive.podaac.earthdata.nasa.gov/podaac-ops-cumulus-protected/
+  CYGNSS_L1_V3.2/cygNN.ddmi.sYYYYMMDD-000000-eYYYYMMDD-235959
+  .l1.power-brcs.a32.d33.nc
+\end{lstlisting}
+
+\textbf{Authentication:}
+\begin{itemize}
+    \item Credentials: \texttt{\textasciitilde/.netrc} entry for \texttt{urs.earthdata.nasa.gov}
+    \item Session cookies: \texttt{\textasciitilde/.urs\_cookies}
+    \item Auth probe uses a \textbf{HEAD} request (not a full multi-GB download)
+    \item HTTP codes treated as success for login: 200, 206, 301--304, 404 (404 = logged in, file missing)
+    \item \texttt{ensure\_earthdata\_login} loops: try saved credentials, prompt on failure, allow retry
+\end{itemize}
+
+\textbf{Download behavior:} Individual 404s are logged and skipped (some satellites may lack data on a given day).
+Other HTTP errors are reported per file but do not abort the entire day.
+
+\textbf{Environment variable:} \texttt{CYGNSS\_EARTHDATA\_AUTH\_OK=1} is set by Python after the first successful auth so subsequent \texttt{data\_import.sh} calls in the same run skip re-prompting (but still verify the session).
+
+\subsection{Position Extraction (\texttt{extract\_cygnss\_data.py})}
+
+\textbf{Inputs:} Raw L1 files in \texttt{raw\_data/} matching pattern \texttt{cyg*.ddmi.sYYYYMMDD*.nc}.
+
+\textbf{Fields extracted:} \texttt{ddm\_timestamp\_utc}, \texttt{sc\_pos\_x/y/z} (converted from meters to \textbf{kilometers}).
+
+\textbf{Two-pass algorithm:}
+\begin{enumerate}
+    \item \textbf{Pass 1:} Scan all files to find earliest and latest timestamps; build a common 5-minute grid (300\,s spacing) in seconds since 2000-01-01 UTC.
+    \item \textbf{Pass 2:} For each satellite file, map each grid point to the closest raw sample within \texttt{TIMESTAMP\_TOLERANCE\_SECONDS} (default 10\,s). Unmatched grid points get \texttt{NaN} positions but keep the grid timestamp for alignment across satellites.
+\end{enumerate}
+
+\textbf{Output:} Combined NetCDF with variables \texttt{ddm\_timestamp\_utc}, \texttt{sc\_pos\_x/y/z}, \texttt{satellite\_id}, dimension \texttt{sample}.
+
+\texttt{process\_proximity\_events.py} requests output filename \texttt{cygnss\_extracted\_data\_YYYYMMDD.nc} and deletes it after processing to save disk space.
+
+\subsection{Proximity Detection (\texttt{find\_proximity\_events})}
+
+At each unique timestamp in the extracted file:
+\begin{itemize}
+    \item Consider every unordered satellite pair \((i, j)\).
+    \item Skip pairs where either position is \texttt{NaN} or infinite.
+    \item Euclidean distance in km: \(\sqrt{(x_i-x_j)^2 + (y_i-y_j)^2 + (z_i-z_j)^2}\).
+    \item If distance \(\leq\) threshold, record an \emph{instance} (satellite IDs sorted so sat1\(\,\)<\,sat2).
+\end{itemize}
+
+\textbf{Grouping instances into events:} For each satellite pair, sort instances by time. Consecutive instances with gap \(\leq\) 350\,s (5\,min + tolerance) belong to one event. Track minimum distance over the event. Larger gaps start a new event.
+
+\subsection{Proximity Database (\texttt{proximity\_events.nc})}
+
+NetCDF4 file with unlimited dimension \texttt{event}.
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Variable & Type & Description \\
+\midrule
+\texttt{satellite\_1}, \texttt{satellite\_2} & int & CYG IDs (1--8), ordered \\
+\texttt{start\_time}, \texttt{end\_time} & float64 & Seconds since 2000-01-01 00:00:00 UTC \\
+\texttt{min\_distance\_km} & float64 & Minimum distance during event \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Global attributes:}
+\begin{itemize}[noitemsep]
+    \item \texttt{proximity\_threshold\_km} --- threshold used when the file was created/updated
+    \item \texttt{total\_events} --- event count
+    \item \texttt{processed\_dates} --- comma-separated \texttt{YYYYMMDD} list of fully processed UTC days (including days with zero events)
+    \item \texttt{history} --- creation/update timestamps
+\end{itemize}
+
+\textbf{Duplicate protection:} Before download, days in \texttt{processed\_dates} are skipped. \texttt{--force} removes events overlapping that UTC day and reprocesses.
+
+\textbf{Legacy databases:} Files created before \texttt{processed\_dates} existed still work for events and the dashboard, but gap detection and skip logic require reprocessing days to populate the index.
+
+\textbf{Force rewrite:} \texttt{remove\_events\_for\_date} filters events whose time range overlaps the UTC day; \texttt{\_rewrite\_event\_table} rebuilds the NetCDF via a temporary file (NetCDF unlimited dimensions do not truncate in place reliably).
+
+\subsection{Main Orchestrator (\texttt{process\_proximity\_events.py})}
+
+Key constants at top of file define \texttt{RAW\_DATA\_DIR}, \texttt{POS\_DATA\_DIR}, \texttt{PROXIMITY\_DB}.
+
+Important functions:
+\begin{itemize}
+    \item \texttt{ensure\_earthdata\_authenticated} --- subprocess to \texttt{data\_import.sh --auth-only}
+    \item \texttt{partition\_dates\_by\_coverage} --- pre-filter date list
+    \item \texttt{process\_date} --- per-day pipeline; returns \texttt{True}, \texttt{False}, or \texttt{'skipped'}
+    \item \texttt{get\_database\_status} / \texttt{print\_database\_status} --- coverage reporting
+\end{itemize}
+
+CLI uses positional \texttt{dates} (one or two \texttt{YYYYMMDD} values) plus flags described in Section~1.
+
+\subsection{Dashboard (\texttt{proximity\_app.py})}
+
+\textbf{Framework:} Plotly Dash (\texttt{dash\_table.DataTable}).
+
+\textbf{Startup:} Loads entire \texttt{proximity\_events.nc} into a pandas DataFrame at import time (restart the app after processing new data).
+
+\textbf{Display columns:} Data day (UTC), start/end time, satellite pair label, minimum distance, markdown download links.
+
+\textbf{PO.DAAC links:} Built with the same URL pattern as \texttt{data\_import.sh}, using the UTC calendar day of \texttt{start\_time}.
+
+\textbf{Interaction:} Row selection highlights rows and populates the ``Selected events'' panel with per-satellite download links. Selection state is not persisted to disk.
+
+\textbf{Server:} \texttt{127.0.0.1:8050}, \texttt{debug=True} when run as \texttt{\_\_main\_\_}.
+
+\subsection{Auxiliary Scripts}
+
+\begin{itemize}
+    \item \texttt{download\_and\_extract.sh} --- Manual single-day download and extract to \texttt{cygnss\_extracted\_data.nc} (does not update proximity database).
+    \item \texttt{proximity\_db\_status.py} --- Calls \texttt{print\_database\_status}.
+    \item \texttt{test\_timestamp\_alignment.py} --- Verifies all satellites share identical timestamp arrays in an extracted file.
+    \item \texttt{create\_test\_data.py} --- Writes synthetic positions for unit-style testing of detection logic.
+    \item \texttt{pos\_data/display\_data.py}, \texttt{open\_cygnss.py} --- Utilities for inspecting extracted files (not part of the main pipeline).
+\end{itemize}
+
+\subsection{Common Failure Modes and Fixes}
+
+\begin{center}
+\begin{tabular}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+Symptom & Likely cause / action \\
+\midrule
+Earthdata login fails & Clear \texttt{\textasciitilde/.urs\_cookies}; re-run auth; authorize PO.DAAC apps; re-enter password via prompt (special characters must be saved through the script). \\
+``Could not validate credentials'' after login & Often conflated 404/502 with bad password; current script uses HEAD and accepts 404. Update \texttt{data\_import.sh} if PO.DAAC changes behavior. \\
+No files downloaded & No L1 data for that day/satellite (404); or auth failure. \\
+No proximity events & Satellites never within threshold; or excessive \texttt{NaN} gaps in extraction. \\
+Dashboard empty & Run processor first; confirm \texttt{proximity\_events.nc} exists. \\
+Stale dashboard & Restart \texttt{proximity\_app.py} after processing. \\
+Skip when expecting processing & Day already in \texttt{processed\_dates}; use \texttt{--force}. \\
+Wrong distances & Confirm positions are in km in extracted file; check \texttt{TIMESTAMP\_TOLERANCE\_SECONDS} and 5-minute grid in extractor. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Maintenance Notes}
+
+\begin{itemize}
+    \item \textbf{PO.DAAC product version:} Update URL base and filename pattern in \texttt{data\_import.sh} and \texttt{proximity\_app.py} if the collection changes.
+    \item \textbf{Threshold:} Change \texttt{PROXIMITY\_THRESHOLD\_KM} default or pass \texttt{--threshold}; existing DB attribute documents the value used at creation.
+    \item \textbf{Grid/tolerance:} Edit \texttt{TIMESTAMP\_TOLERANCE\_SECONDS} and \texttt{SAMPLE\_INTERVAL\_SECONDS} in \texttt{extract\_cygnss\_data.py}; reprocess affected dates.
+    \item \textbf{Grouping window:} \texttt{max\_gap = 350} in \texttt{find\_proximity\_events} should stay consistent with 5-minute sampling.
+    \item \textbf{Dependencies:} Pin versions in a \texttt{requirements.txt} if handing off to new environments (not currently shipped with the project).
+\end{itemize}
+
+\end{document}

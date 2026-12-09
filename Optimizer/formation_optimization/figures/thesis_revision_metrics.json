@@ -1,0 +1,198 @@
+{
+  "delta_t_s": 3.5,
+  "delta_lambda_km": 26.808691265801667,
+  "delay_bin_m": 73.26306402737048,
+  "outer_ring_path_m": 879.1567683284457,
+  "n_chief_orbits": 85,
+  "sequential": {
+    "C": 0.0,
+    "n": 9809,
+    "n_overlap_fail": 0,
+    "n_sigma_fail": 9809,
+    "sigma_median": 0.0807037882499753,
+    "sigma_p10": 0.0163127960730356,
+    "sigma_p90": 0.165540544837997,
+    "R_mean_passing_overlap": 0.13632047445014925,
+    "R_mean_all": 0.13632047445014925,
+    "d_min_km": 26.769720523740222,
+    "d_max_km": 26.847683918058202,
+    "d_mean_km": 26.808729789359983
+  },
+  "optimal_mean_orbit": {
+    "C": 0.9412784177795902,
+    "n": 9809,
+    "n_overlap_fail": 0,
+    "n_sigma_fail": 576,
+    "sigma_median": 2.3342357041379445,
+    "sigma_p10": 0.5743487169677653,
+    "sigma_p90": 3.8686739423539342,
+    "R_mean_passing_overlap": 0.9603497456947971,
+    "R_mean_all": 0.9603497456947971,
+    "d_min_km": 0.631150566639496,
+    "d_max_km": 29.06357403789679,
+    "d_mean_km": 18.53835843843921
+  },
+  "contour": {
+    "events": [
+      {
+        "incidence_deg": 20.503208002268778,
+        "h_e_per_m": 2.533907854889707e-06,
+        "zone_radius_km": 26.343189635144462,
+        "path_bins_at_3chip": 1.580416372748758,
+        "doppler_hz_at_3chip": 59.21358470135692,
+        "path_km_one_bin": 17.688435495295703,
+        "path_km_quarter_bin": 4.651987895033416,
+        "doppler_km_one_bin": 74.96310942342949
+      },
+      {
+        "incidence_deg": 33.35182384504931,
+        "h_e_per_m": 2.042551979361711e-06,
+        "zone_radius_km": 29.341669322467542,
+        "path_bins_at_3chip": 2.2182454410923156,
+        "doppler_hz_at_3chip": 67.94619793217043,
+        "path_km_one_bin": 14.236468789421444,
+        "path_km_quarter_bin": 3.6422421976068473,
+        "doppler_km_one_bin": 79.69128441305334
+      },
+      {
+        "incidence_deg": 42.87921252790285,
+        "h_e_per_m": 1.7990718198587159e-06,
+        "zone_radius_km": 31.26326076478492,
+        "path_bins_at_3chip": 0.5029516846560956,
+        "doppler_hz_at_3chip": 67.74913146973086,
+        "path_km_one_bin": 43.612223243123616,
+        "path_km_quarter_bin": 20.780969900506626,
+        "doppler_km_one_bin": NaN
+      },
+      {
+        "incidence_deg": 50.42641342846555,
+        "h_e_per_m": 9.259880799849369e-07,
+        "zone_radius_km": 43.58979017589728,
+        "path_bins_at_3chip": 2.4022222394421036,
+        "doppler_hz_at_3chip": 104.75684638863777,
+        "path_km_one_bin": 22.02728444360447,
+        "path_km_quarter_bin": 5.905400935059185,
+        "doppler_km_one_bin": NaN
+      },
+      {
+        "incidence_deg": 55.815685407775796,
+        "h_e_per_m": 6.771763587051658e-07,
+        "zone_radius_km": 50.94275486732572,
+        "path_bins_at_3chip": 0.44294181025346796,
+        "doppler_hz_at_3chip": 114.43107852378671,
+        "path_km_one_bin": 72.30356767276976,
+        "path_km_quarter_bin": 12.175673570949678,
+        "doppler_km_one_bin": NaN
+      },
+      {
+        "incidence_deg": 58.61667945608907,
+        "h_e_per_m": 5.626109333379768e-07,
+        "zone_radius_km": 55.931889642101126,
+        "path_bins_at_3chip": 3.0431735188659332,
+        "doppler_hz_at_3chip": 62.16196663129813,
+        "path_km_one_bin": 23.708650987932703,
+        "path_km_quarter_bin": 6.303788625341763,
+        "doppler_km_one_bin": NaN
+      }
+    ],
+    "zone_radius_km_median": 37.4265254703411,
+    "path_bins_at_3chip_median": 1.8993309069205369,
+    "path_bins_at_3chip_max": 3.0431735188659332,
+    "doppler_hz_at_3chip_median": 67.84766470095065,
+    "doppler_hz_at_3chip_max": 114.43107852378671,
+    "path_km_one_bin_median": 22.867967715768586,
+    "path_km_one_bin_min": 14.236468789421444,
+    "path_km_quarter_bin_median": 6.104594780200474,
+    "doppler_km_one_bin_median": 77.32719691824141,
+    "doppler_km_one_bin_min": 74.96310942342949
+  },
+  "navigation": {
+    "trials": 24,
+    "levels": [
+      {
+        "sigma_m": 10.0,
+        "C_mean": 0.9413081523770687,
+        "C_std": 4.633802339105513e-05,
+        "C_p10": 0.9412784177795902,
+        "C_p90": 0.941380364970945,
+        "C_min": 0.9412784177795902,
+        "C_max": 0.941380364970945,
+        "axis": {
+          "delta_lambda_km": {
+            "plus": 0.9412784177795902,
+            "minus": 0.9412784177795902
+          },
+          "delta_ex": {
+            "plus": 0.9412784177795902,
+            "minus": 0.9412784177795902
+          },
+          "delta_ey": {
+            "plus": 0.941380364970945,
+            "minus": 0.9412784177795902
+          },
+          "delta_iy_km": {
+            "plus": 0.9412784177795902,
+            "minus": 0.9412784177795902
+          }
+        },
+        "a_km": 6793.954559155663
+      },
+      {
+        "sigma_m": 100.0,
+        "C_mean": 0.9412401875828321,
+        "C_std": 0.0002077082811431248,
+        "C_p10": 0.9410031603629321,
+        "C_p90": 0.9414823121622999,
+        "C_min": 0.9407686818228158,
+        "C_max": 0.9415842593536549,
+        "axis": {
+          "delta_lambda_km": {
+            "plus": 0.9412784177795902,
+            "minus": 0.9412784177795902
+          },
+          "delta_ex": {
+            "plus": 0.9412784177795902,
+            "minus": 0.9411764705882353
+          },
+          "delta_ey": {
+            "plus": 0.9414823121622999,
+            "minus": 0.9410745233968805
+          },
+          "delta_iy_km": {
+            "plus": 0.9412784177795902,
+            "minus": 0.9411764705882353
+          }
+        },
+        "a_km": 6793.954559155663
+      },
+      {
+        "sigma_m": 1000.0,
+        "C_mean": 0.9402122200700037,
+        "C_std": 0.0010736686473508553,
+        "C_p10": 0.9384340911407891,
+        "C_p90": 0.9411458864308289,
+        "C_min": 0.9377102660821695,
+        "C_max": 0.9418901009277194,
+        "axis": {
+          "delta_lambda_km": {
+            "plus": 0.9410745233968805,
+            "minus": 0.941380364970945
+          },
+          "delta_ex": {
+            "plus": 0.9412784177795902,
+            "minus": 0.942297889693139
+          },
+          "delta_ey": {
+            "plus": 0.9404628402487512,
+            "minus": 0.9405647874401061
+          },
+          "delta_iy_km": {
+            "plus": 0.939749209909267,
+            "minus": 0.9386277908043633
+          }
+        },
+        "a_km": 6793.954559155663
+      }
+    ]
+  }
+}

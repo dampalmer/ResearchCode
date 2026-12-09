@@ -1,0 +1,57 @@
+\ProvidesFile{ch-introduction.tex}[2025-01-16 introduction chapter]
+
+\usetikzlibrary{arrows.meta}
+
+\chapter{INTRODUCTION}
+
+\begin{comment}{
+  \newlength{\Parindent}
+  \setlength{\Parindent}{\parindent}
+  \newcommand{\Indent}{\advance\leftskip by \Parindent}
+  \parindent = 0pt
+
+  \newcommand{\Describe}[2]{%
+    {\Indent \Indent #1\endgraf}%
+    {\Indent \Indent \Indent #2\endgraf}%
+  }
+}
+\end{comment}
+
+\section{Motivation}
+An active radar must generate its own illumination. That transmitter dominates the power, mass, and thermal budget of the spacecraft, and it restricts the instrument to frequencies for which a license and a power amplifier can be flown. SoOp circumvents those costs and restrictions by eliminating the need for a dedicated transmitter. The illuminating signal is already on orbit, so the sensing satellite expends power only to receive, correlate, and downlink. Global navigation satellite system (GNSS) signals add a second advantage that is hard to buy with an active system: they occupy protected L-band allocations, which are reserved for navigation and are comparatively free of terrestrial interference. At L-band the wavelength is long enough to pass through cloud, rain, and moderate vegetation and to respond to the dielectric constant of the upper soil. The reflected power is therefore sensitive to water in the ground in conditions where optical imagers and shorter-wavelength radars see only the canopy or the weather.
+    
+The geometry of the transmitter-receiver pair gives rise to ambiguity in the SoOp remote sensing problem that can be observed in the combination of time delay and Doppler shift. Figure \ref{fig:delay-doppler-example} depicts an example of a delay--Doppler map (DDM), which plots the contours at which the time delay relative to the specular reflection and the Doppler shift resulting from the satellites' velocities are constant. Notably, the combination of the two is insufficient to uniquely define a point on the surface. For each point on the map, there exists one point that will yield an identical delay and Doppler shift, meaning that the signal picked up by one receiver cannot conclusively determine which point the signal scattered off of.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth,height=0.55\textheight,keepaspectratio]{delay_doppler_map_demo.png}
+    \caption{Example DDM depicting ambiguous pairs. Each numbered point at the intersections of iso-delay and iso-Doppler contours has a mirror point labeled as that number primed. Each numbered point lies on identical delay-Doppler contours as its primed counterpart, meaning that they occupy the same coordinates in the delay-Doppler space.}
+    \label{fig:delay-doppler-example}
+\end{figure}
+
+The solution to this ambiguity is to introduce a second receiver that operates in close proximity to the first in order that it can observe the same point on the surface from a different view. With this additional observation, it is possible, although not guaranteed, that all ambiguous pairs be resolved and enabling the effective collection of surface data. Figure \ref{fig:delay-doppler-pair-example} shows such a case with a second map overlaid on the original from figure \ref{fig:delay-doppler-example}. It can be observed that each pair $k$ and $k'$ have unique delays when observed by the second receiver.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth,height=0.55\textheight,keepaspectratio]{delay_doppler_map_pair_demo.png}
+    \caption{Example of two overlaid DDMs resolving ambiguous pairs. The numbered and primed points that are identical in the chief's delay-Doppler space do not have the same path delay when viewed by the second satellite, meaning those points can now be distinguished from one another.}
+    \label{fig:delay-doppler-pair-example}
+\end{figure}
+
+\section{Previous Contributions}
+    \indent Yueh and coauthors suppress the iso-range ambiguity by coherent processing~\cite{Yueh2021SoOpSAR}. Five to seven low-Earth-orbit receivers, illuminated by the geosynchronous P-band Mobile User Objective System signal, are combined as one antenna. The combination uses the carrier phase: a phase offset that grows with across-track position focuses the array and reduces the ambiguous return. Adjacent receivers are spaced on the order of \(100\,\mathrm{m}\) across track, and the geometry is a prescribed aperture over a swath of about \(100\,\mathrm{km}\). That measurement is not the one used here. A conventional reflectometry receiver correlates against a signal replica, squares the magnitude, and averages. The delay--Doppler map that remains has no phase, so a phase combination across receivers cannot be formed from it. The same coherent combination is a poor match to navigation signals. Those signals are weak, and an interferometric receiver, which keeps the phase by correlating the direct and reflected waveforms, needs a much higher antenna gain than a conventional power delay--Doppler map~\cite{AlonsoArroyo2017SNR}. Yueh's link budget is closed with the strong P-band communications transmission, not with a navigation signal. The formation in this thesis is also not a prescribed aperture. The deputy relative orbit is the quantity being searched.
+
+    \indent A second line of work keeps a single receiver and tries to separate the ambiguous contributions in time. Bhattacharjee, Garrison, and Annane retrieve an ocean-surface wind field from GNSS-R delay--Doppler maps by sequential estimation, folding together observations taken at different times rather than a second simultaneous view~\cite{Bhattacharjee2026}.
+
+    \indent The relative motion used to place a deputy in this thesis is written in relative orbital elements, following D'Amico~\cite{DAmico2010PhD}. Those elements turn the chief--deputy state into a small set of quantities with direct geometric meaning, and their secular evolution under Earth oblateness can be propagated without integrating both trajectories in full at every candidate. The search over that relative state uses Bayesian optimization, a surrogate-based global search that is already common in engineering design and has been applied in astrodynamics to control and stationkeeping. It is used here only as the optimizer. This thesis does not extend that control literature.
+
+\section{Document Overview}
+    \indent The introduction places the work, introducing the problem and providing context for its purpose. A single SoOp receiver leaves a delay--Doppler ambiguity, and this chapter establishes why the thesis answers that ambiguity by placing a second receiver relative to a chief.
+
+    \indent Problem formation chapter establishes the necessary quantities and tools that will be used to approach this problem. It will cover the dynamical models and the parameters based on bistatic geometry that will be used by the optimization algorithm to identify deputy placements that will resolve ambiguous pairs in the delay-Doppler space without rapidly diverging from the chief's orbit, reducing the necessity of regularly executed maneuvers to correct the relative dynamics. 
+
+    \indent The optimization chapter details the search algorithm and how it uses the tools developed in the problem formation chapter to find a chief--deputy relative state that resolves the ambiguity inside the shared glistening zone and that the two spacecraft can maintain passively. Much of the procedure will depend on the particular application, most notably the chief orbit defined by science requirements, transmitter constellation or constellations, the number of trials run by the optimizer, and the proportion of ambiguous pairs that must be resolved to be counted as a success. As such, this chapter will remain as general as possible to leave the specific parameters as design choices.
+
+    \indent The simulations and results chapter will provide three examples of how this architecture can be applied. These examples will be chiefly defined by the transmitter constellations being used to generate signals, separated by orbital regime. For MEO, GEO, and LEO transmitters, particular parameters will be selected and justified along with a walkthrough of the algorithm to demonstrate how it identifies a suitable deputy trajectory.
+
+    \indent The conclusion chapter will provide a brief overview of the work completed in this thesis and describe necessary future work that can use the method put forward here to inform satellite placement for their SoOp remote sensing missions.

@@ -1,0 +1,98 @@
+[
+  {
+    "constellation": "GPS",
+    "design": {
+      "delta_lambda_km": 1.361049777041348,
+      "delta_ex": -6.482164233112878e-05,
+      "delta_ey": -4.672324526984494e-06,
+      "delta_iy_km": -28.966527421628797,
+      "C_kappa": 0.9409123379936728,
+      "n_viable": 9799
+    },
+    "n": 9799,
+    "n_deputy_converged": 9799,
+    "C_sigddgi": 0.9409123379936728,
+    "C_true": 0.9274415756709868,
+    "R_cut": 0.8729197422999667,
+    "agreement": 0.9834677007857945,
+    "mean_R_sigma": 0.9600349917871585,
+    "mean_R_true": 0.9353113935782613,
+    "median_sep_km": 17.499817655624256,
+    "overlap_newton_fail": 0,
+    "overlap_true_fail": 2,
+    "n_with_pairs": 9799,
+    "pair_visibility": {
+      "n_pairs": 585775,
+      "n_resolved_one": 410347,
+      "n_resolved_both": 138471,
+      "n_unresolved_neither": 15648,
+      "n_unresolved_both": 21309
+    },
+    "median_abs_R_diff": 0.019913541174282734,
+    "catalog": "/home/dmpalmer/CYGNSS/Optimizer/formation_optimization/figures/true_deputy_sp_gps.npz"
+  },
+  {
+    "constellation": "MUOS",
+    "design": {
+      "delta_lambda_km": 4.783904304316659,
+      "delta_ex": 4.865836024064594e-05,
+      "delta_ey": -0.0002604215051044358,
+      "delta_iy_km": -27.18147075358425,
+      "C_kappa": 0.9666926880041634,
+      "n_viable": 3843
+    },
+    "n": 3843,
+    "n_deputy_converged": 3843,
+    "C_sigddgi": 0.9666926880041634,
+    "C_true": 0.9781420765027322,
+    "R_cut": 0.8729197422999667,
+    "agreement": 0.9885506115014312,
+    "mean_R_sigma": 0.9774125920743252,
+    "mean_R_true": 0.984625726429005,
+    "median_sep_km": 17.878991198827183,
+    "overlap_newton_fail": 0,
+    "overlap_true_fail": 0,
+    "n_with_pairs": 3843,
+    "pair_visibility": {
+      "n_pairs": 45724,
+      "n_resolved_one": 17022,
+      "n_resolved_both": 27993,
+      "n_unresolved_neither": 0,
+      "n_unresolved_both": 709
+    },
+    "median_abs_R_diff": 0.0005231005893168161,
+    "catalog": "/home/dmpalmer/CYGNSS/Optimizer/formation_optimization/figures/true_deputy_sp_muos.npz"
+  },
+  {
+    "constellation": "Starlink",
+    "design": {
+      "delta_lambda_km": 30.582513275392937,
+      "delta_ex": 0.0002442617125284235,
+      "delta_ey": 7.838918730364541e-05,
+      "delta_iy_km": 11.876220863277538,
+      "C_kappa": 0.996143119557191,
+      "n_viable": 163863
+    },
+    "n": 163863,
+    "n_deputy_converged": 163863,
+    "C_sigddgi": 0.996143119557191,
+    "C_true": 0.9638478485075948,
+    "R_cut": 0.8729197422999667,
+    "agreement": 0.9602472797397826,
+    "mean_R_sigma": 0.9973049604171672,
+    "mean_R_true": 0.9886010985709096,
+    "median_sep_km": 15.559230405622776,
+    "overlap_newton_fail": 0,
+    "overlap_true_fail": 0,
+    "n_with_pairs": 163000,
+    "pair_visibility": {
+      "n_pairs": 7344797,
+      "n_resolved_one": 165,
+      "n_resolved_both": 7250153,
+      "n_unresolved_neither": 44,
+      "n_unresolved_both": 94435
+    },
+    "median_abs_R_diff": 5.89261383514561e-05,
+    "catalog": "/home/dmpalmer/CYGNSS/Optimizer/formation_optimization/figures/true_deputy_sp_starlink.npz"
+  }
+]

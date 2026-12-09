@@ -1,0 +1,32 @@
+{
+  "constellation": "GPS",
+  "design": {
+    "delta_lambda_km": 1.361049777041348,
+    "delta_ex": -6.482164233112878e-05,
+    "delta_ey": -4.672324526984494e-06,
+    "delta_iy_km": -28.966527421628797,
+    "C_kappa": 0.9409123379936728,
+    "n_viable": 9799
+  },
+  "n": 9799,
+  "n_deputy_converged": 9799,
+  "C_sigddgi": 0.9409123379936728,
+  "C_true": 0.9274415756709868,
+  "R_cut": 0.8729197422999667,
+  "agreement": 0.9834677007857945,
+  "mean_R_sigma": 0.9600349917871585,
+  "mean_R_true": 0.9353113935782613,
+  "median_sep_km": 17.499817655624256,
+  "overlap_newton_fail": 0,
+  "overlap_true_fail": 2,
+  "n_with_pairs": 9799,
+  "pair_visibility": {
+    "n_pairs": 585775,
+    "n_resolved_one": 410347,
+    "n_resolved_both": 138471,
+    "n_unresolved_neither": 15648,
+    "n_unresolved_both": 21309
+  },
+  "median_abs_R_diff": 0.019913541174282734,
+  "catalog": "/home/dmpalmer/CYGNSS/Optimizer/formation_optimization/figures/true_deputy_sp_gps.npz"
+}

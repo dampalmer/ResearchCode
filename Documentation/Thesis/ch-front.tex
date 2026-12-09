@@ -1,0 +1,294 @@
+\ProvidesFile{ch-front.tex}[2024-09-12 front matter chapter]
+%
+%  This is the ``front matter'' for the thesis.
+%
+%  REFERENCES
+%
+%    TCMOS17
+%      The Chicago Manual of Style Online, 17th edition.
+%      https://www.chicagomanualofstyle.org/home.html
+%      retrieved on 2020-02-29
+%
+%    TEMPL
+%      Thesis and Disertation Office Templates.
+%      https://www.purdue.edu/gradschool/research/thesis/templates.html
+%      retrieved on 2020-02-29
+%
+%    WNNCD
+%    Webster's Ninth New Collegiate Dictionary.
+%
+
+%
+%   Only Purdue University uses this page
+%
+%   Comment out \begin{statement} through \end{statement}
+%   if you are not at Purdue University.
+%
+% Statement of Thesis/Dissertation Approval Page
+% This page is REQUIRED.  The page should be numbered "2"
+% and should NOT be listed in your TABLE OF CONTENTS.
+\begin{statement}
+  % Delete or add \entry commands as needed for all committe members.
+  \entry{Dr.~James Garrison, Chair}{School of Aeronautics and Astronautics}
+  \entry{Dr.~Keith LeGrand}{School of Aeronautics and Astronautics}
+  \entry{Dr.~Andrea Capannolo}{School of Aeronautics and Astronautics}
+  % There should be one \approvedby command containing the
+  % "FORM 9 THESIS FORM HEAD NAME HERE" (from TEMPL, retrieved on 2020-03-01).
+  \approvedby{Dr.~Dengfeng Sun}
+\end{statement}
+
+% Dedication page is optional.
+% A name and often a message in tribute to a person or cause.
+% References: WEB9 332.
+% Omitted until the text is written. The template sample ("To")
+% is not acceptable in a format review.
+%\begin{dedication}
+%  To
+%\end{dedication}
+
+% Acknowledgements page is optional but most theses include
+% a brief statement of appreciation or recognition of special
+% assistance.
+% Omitted until the text is written. An empty environment still
+% prints an ACKNOWLEDGMENTS page.
+%\begin{acknowledgments}
+%
+%\end{acknowledgments}
+
+% The preface is optional.
+% References: TCMOS17 1.49, WEB9 927.
+% Omitted until the text is written. The template sentence
+% "This is the preface." is not acceptable in a format review.
+%\begin{preface}
+%  This is the preface.
+%\end{preface}
+
+% The Table of Contents is required.
+% The Table of Contents will be automatically created for you
+% using information you supply in
+%     \chapter
+%     \section
+%     \subsection
+%     \subsubsection
+%     commands.
+\pdfbookmark{TABLE OF CONTENTS}{Contents}
+\tableofcontents
+
+% If your thesis has tables, a list of tables is required.
+% The List of Tables will be automatically created for you using
+% information you supply in
+%     \begin{table}[H] ... \end{table}
+% environments.
+\listoftables
+
+% If your thesis has figures, a list of figures is required.
+% The List of Figures will be automatically created for you using
+% information you supply in
+%     \begin{figure}[H] ... \end{figure}
+% environments.
+\listoffigures
+
+% If your thesis has listings, a list of listings is required.
+% The List of Listings will be automatically created for you using
+% information you supply in
+%     \begin{ZZlisting} ... \end{ZZlisting}
+% environments.
+%\ZZlistoflistings
+
+% If your thesis has protocols, you may want to do a list of protocols.
+% The List of Protocols will be automatically created for you using
+% information you supply in
+%     \begin{protocol} ... \end{protocol}
+% environments.
+%\listofprotocols
+
+% If your thesis has schemes, you may want to do a list of schemes.
+% The List of Schemes will be automatically created for you using
+% information you supply in
+%     \begin{scheme} ... \end{scheme}
+% environments.
+%\listofschemes
+
+% The class list is an l column plus an X column of \textwidth, so the
+% descriptions extend past the right margin. Pin both widths to the text block.
+\renewenvironment{symbols}
+  {%
+    \ZZpresentandinorder{symbols}%
+    \ZZStartList{\ZZsymbolsname}%
+    \setlength{\LTleft}{0pt}%
+    \setlength{\LTright}{0pt}%
+    \begin{longtable}{@{}%
+      >{\raggedright\arraybackslash}p{1.15in}%
+      >{\raggedright\arraybackslash}p{\dimexpr\textwidth-1.15in-2\tabcolsep-0.12in\relax}%
+    @{}}%
+  }
+  {\end{longtable}}
+
+\begin{symbols}
+Subscript \(c\) & Chief receiver. \\
+Subscript \(d\) & Deputy receiver. \\
+Subscript \(t\) & Transmitter, or a transmitter fleet when the quantity is a period or a count of orbits. \\
+Subscript \(E\) & Reference ellipsoid. \\
+Subscript \(0\) & Value at the epoch where a trajectory is initialized. \\
+\(a\) & Semimajor axis of an orbit, in meters. \(a_c\) and \(a_d\) are the chief and deputy values. \\
+\(\bar{a}\) & Mean semimajor axis after the Kozai short-period term in semimajor axis is removed. \\
+\(a_E\) & Equatorial semimajor axis of the GRS80 ellipsoid, \(6378137~\mathrm{m}\). \\
+\(\mathbf{A}\), \(\mathbf{B}\) & Chief and transmitter positions scaled by \(R_g\) in the spherical Alhazen seed. \\
+\(b_E\) & Polar semiaxis of the GRS80 ellipsoid, \(a_E(1-f_E)\). \\
+\(b_{\mathrm{rel}}\) & Distance between the chief and the deputy, used in the order-of-magnitude deputy Doppler difference. \\
+\(B\) & Occupied bandwidth of the scored signal. For a ranging code this is the chip rate. One chip of path is \(c/B\). \\
+\(c\) & Speed of light. \\
+\(c_{\lambda}\) & Slope of a diagonal ridge of compliance in the \((\delta\lambda,\delta i_y)\) plane, used only to describe the Gaussian-process length scales. \\
+\(C\) & Compliant fraction of viable specular points. A point counts when \(\sigma\ge\sigma_{\min}\) and the overlap condition holds. \\
+\(d_{\min}\), \(d_{\max}\) & Minimum and maximum chief--deputy distance over one relative cycle. \\
+\(d_{\mathrm{lo}}\), \(d_{\mathrm{hi}}\) & Lower and upper bounds imposed on that distance. The lower bound is a keep-out distance that reduces the chance of a collision, and it may be left unset. \\
+\(e\) & Orbital eccentricity. \\
+\(e_E\) & First eccentricity of the reference ellipsoid. \(e_E^2=f_E(2-f_E)\). \\
+\(\hat{\mathbf{e}}\) & Unit vector in the tangent plane along the chief iso-Doppler direction, \(\hat{\mathbf{n}}\times\hat{\mathbf{g}}\). \\
+\(\hat{\mathbf{E}}\), \(\hat{\mathbf{N}}\) & East and north unit vectors in the plane tangent at \(\mathbf{x}_s\). \\
+\(f\) & Bistatic Doppler shift. \(f_c\) is the chief value. \(\Delta f\) is the excess over the specular point. \\
+\(f_0\) & Carrier frequency. \\
+\(f_E\) & Flattening of the GRS80 ellipsoid. \\
+\(\mathcal{F}\) & Set of designs whose relative distance stays inside \([d_{\mathrm{lo}},d_{\mathrm{hi}}]\) over one relative cycle. \\
+\(g_{J_2}(\nu)\) & First-order Kozai factor that converts a mean semimajor axis to an osculating semimajor axis at true anomaly \(\nu\). \\
+\(\mathbf{g}\) & Tangential gradient of the chief Doppler at \(\mathbf{x}_s\). \(\hat{\mathbf{g}}=\mathbf{g}/\|\mathbf{g}\|\). \\
+\(h_e\), \(h_g\), \(h_{ge}\) & Second derivatives of the chief excess path along \(\hat{\mathbf{e}}\), along \(\hat{\mathbf{g}}\), and in the mixed direction. Entries of the Hessian \(\mathsf{H}\). \\
+\(h_\gamma\) & Second derivative of the deputy path along \(\hat{\bm{\gamma}}_d\). \\
+\(i\) & Inclination. \\
+\(\mathsf{I}\) & Identity. \\
+\(J_2\) & Earth's second zonal harmonic. \\
+\(k\) & Index of a delay bin. The bin is centered at excess path \(\tau_k=k\,\delta_\tau\). \\
+\(k_e\), \(k_g\), \(k_{ge}\) & Normal curvatures of the Earth along \(\hat{\mathbf{e}}\), along \(\hat{\mathbf{g}}\), and in the mixed direction. \\
+\(k_\gamma\) & Normal curvature along \(\hat{\bm{\gamma}}_d\). \\
+\(k_{J_2}\) & Common factor of the secular \(J_2\) rates, \(3n J_2 R_E^2/(4a^2\eta^4)\). \\
+\(K\) & Gram matrix of the Gaussian-process kernel at the designs already scored. \\
+\(K_s\) & Step gain of the projected iteration that locates the specular point. \\
+\(\ell\) & One chip of bistatic path, \(c/B\). \\
+\(\ell_{\mathrm{GP},i}\) & Length scale of design coordinate \(i\) in the Mat\'ern kernel, measured on the unit hypercube. \\
+\(L_e\) & Surface distance \(\sqrt{\delta_\tau/h_e}\) along \(\hat{\mathbf{e}}\) on which the chief excess path rises by half a delay bin. \\
+\(m_0\) & Constant prior mean of the compliance surrogate. \(\hat{m}_0\) is the value fit to the scores in hand. \\
+\(M\) & Mean anomaly. \\
+\(\mathcal{M}\) & \(J_2\)-invariant slice \(\delta a=0\), \(\delta i_x=0\). \\
+\(n\) & Mean motion, \(\sqrt{\mu/a^3}\). \\
+\(\hat{\mathbf{n}}\) & Outward unit normal of the Earth at the surface point under discussion. \\
+\(\mathbf{N}\) & Unit-sphere reflection point in the Alhazen seed. \\
+\(N\) & Number of viable specular points in one compliance evaluation. \\
+\(N_b\) & Number of delay bins in the resolvable-fraction window. The window used here has \(N_b=12\). \\
+\(N_c\), \(N_t\) & Integer numbers of chief orbits and transmitter orbits in one repeating space track. \\
+\(\hat{\mathbf{o}}_r\), \(\hat{\mathbf{o}}_t\), \(\hat{\mathbf{o}}_n\) & Chief radial, along-track, and cross-track unit vectors. \\
+\(p_A\), \(q_A\) & Coefficients of \(\mathbf{A}\) and \(\mathbf{B}\) in the Alhazen reflection point. \\
+\(p_i\) & Inclination factor \(3\cos^2 i\) in the secular \(J_2\) rates. \\
+\(P\) & Bistatic path, transmitter to surface to receiver. \(P_c\) and \(P_d\) are the chief and deputy paths. \(P_s\) is the path minimized by the specular-point solver. \\
+\(\mathsf{P}_T\) & Projector onto the plane tangent to the Earth, \(\mathsf{I}-\hat{\mathbf{n}}\hat{\mathbf{n}}^{\mathsf{T}}\). \\
+\(q_i\) & Inclination factor \(5\cos^2 i-1\) in the secular \(J_2\) rates. \\
+\(q_n\) & Quadratic form of the normal curvatures, the drop of the ellipsoid below the tangent plane. \\
+\(r\) & Orbital radius. \\
+\(r_A\) & Quartic whose root is the Alhazen coefficient \(p_A\). \\
+\(r_x\), \(r_y\), \(r_z\) & Earth-fixed components of a position \(\mathbf{r}\). \\
+\(r_{\mathrm{gz}}\) & Radius of the iso-delay ring of excess path \(\tau_{\mathrm{gz}}\), \(\sqrt{2\tau_{\mathrm{gz}}/h_e}\). \\
+\(r_{\mathrm{k}}\) & Scaled distance between two designs inside the Mat\'ern kernel. \\
+\(\mathbf{r}\) & Position of a body. \(\mathbf{r}_t\), \(\mathbf{r}_c\), and \(\mathbf{r}_d\) are drawn in Figure~\ref{fig:bistatic-positions}. \\
+\(\mathbf{r}_s\) & Specular point iterated by the solver of Section~\ref{sec:specular}. For the chief it is \(\mathbf{x}_s\). \\
+\(R(\sigma)\) & Fraction of ambiguous pairs resolved in delay at signal-portable gradient \(\sigma\). \\
+\(R_E\) & Mean Earth radius used in the \(J_2\) rate. \\
+\(R_g\) & Geocentric radius of the sphere that seeds the specular-point solver. \\
+\(R_N\), \(R_M\) & Prime-vertical and meridional radii of curvature of the reference ellipsoid. \\
+\(s\) & Deputy delay gradient along the chief iso-Doppler direction, meters of deputy path per meter of surface. Defined in \eqref{eq:ddgi}. \\
+\(t\) & Time. \\
+\(\mathbf{t}_T\) & An arbitrary vector lying in the tangent plane. \\
+\(T_c\), \(T_t\) & Keplerian period of the chief, and the median period of a transmitter fleet. \\
+\(u\) & Mean argument of latitude, \(\omega+M\). On the near-circular orbits in the Hill map it also stands for the true argument of latitude, to the order kept in that map. \\
+\(u_A\), \(v_A\), \(w_A\) & Dot products \(\mathbf{A}\cdot\mathbf{A}\), \(\mathbf{A}\cdot\mathbf{B}\), and \(\mathbf{B}\cdot\mathbf{B}\) in the Alhazen quartic. \\
+\(\hat{\mathbf{u}}_r\) & Unit look from a surface point toward the body at \(\mathbf{r}\). The transmitter, chief, and deputy looks are \(\hat{\mathbf{u}}_t\), \(\hat{\mathbf{u}}_c\), and \(\hat{\mathbf{u}}_d\). \\
+\(\mathbf{v}\) & Earth-relative velocity. \(\mathbf{v}_t\), \(\mathbf{v}_c\), and \(\mathbf{v}_d\) are drawn in Figure~\ref{fig:bistatic-positions}. \(\Delta\mathbf{v}\) is the chief--deputy velocity difference. \\
+\(w\) & Surface length of the chord between the two members of an ambiguous pair. \\
+\(\mathbf{w}\) & A design, inside the sampling envelope, already known to violate the distance bound. \\
+\(\mathbf{x}\) & A point on the Earth ellipsoid. \\
+\(\mathbf{x}_s\) & Chief specular point. \(\mathbf{x}_s^{(d)}\) is the first-order estimate of the deputy specular point. \\
+\(\mathbf{x}_{\mathrm{roe}}\) & Design vector \((\delta\lambda,\delta e_x,\delta e_y,\delta i_y)\). \\
+\(y\) & Distance in the tangent plane along \(\hat{\mathbf{e}}\), paired with \(\chi\) along \(\hat{\mathbf{g}}\). \\
+\(\mathbf{y}_C\) & Vector of compliance values already returned by the search. \(y_{C,\mathrm{best}}\) is the best of them. \\
+\(\mathbf{z}\) & Design \(\mathbf{x}_{\mathrm{roe}}\) after it has been scaled onto the unit hypercube. \(z_i\) is one coordinate. \\
+\(z_{\mathrm{EI}}\) & Standardized argument of expected improvement. \\
+\(\alpha\) & Multiple of the glistening-zone radius required by the overlap condition. \(\alpha=1\) places the estimated deputy specular point on the ring of excess path \(\tau_{\mathrm{gz}}\). \\
+\(\alpha_\tau\) & Delay bin as a fraction of one chip. The maps in this work use \(\alpha_\tau=1/4\). \\
+\(\beta_i\) & Half-width of the sampling envelope along design coordinate \(i\). \\
+\(\bm{\gamma}_d\) & Tangential gradient of the deputy path at the chief specular point. \(\hat{\bm{\gamma}}_d\) is its unit direction. \\
+\(\delta a\) & Relative semimajor axis, \((a_d-a_c)/a_c\). Dimensionless. The dimensional difference is \(a_c\,\delta a\). \\
+\(\delta e_x\), \(\delta e_y\) & Components of the relative eccentricity vector. Together they set the in-plane relative ellipse in Figure~\ref{fig:roe-hill}. \\
+\(\delta i_x\), \(\delta i_y\) & Components of the relative inclination vector. \(\delta i_y\) sets the cross-track amplitude. \\
+\(\delta\lambda\) & Relative mean longitude. On the invariant slice it is a nearly constant along-track offset. \\
+\(\delta r_r\), \(\delta r_t\), \(\delta r_n\) & Components of the relative-position vector \(\delta\mathbf{r}\), in the radial, along-track, and cross-track directions. Drawn in Figure~\ref{fig:roe-hill}. \\
+\(\delta\bm{\alpha}\) & Relative orbital element vector \((\delta a,\delta\lambda,\delta e_x,\delta e_y,\delta i_x,\delta i_y)\). \\
+\(\delta_\tau\) & One delay bin as a path length, \(\alpha_\tau c/B\). \\
+\(\Delta t\) & Time between catalog samples. \\
+\(\Delta u\) & Advance of the chief argument of latitude from the epoch at which \(\delta\lambda\) is defined. \\
+\(\epsilon\) & Dimensionless excess of a squared range over its undisturbed value, used in the expansion of one leg of the bistatic path. \\
+\(\varepsilon\) & Fractional closure of a repeating space track. A window is accepted at \(\varepsilon\le 0.002\). \\
+\(\varepsilon_r\) & Error of the first-order Hill map, as a length. \\
+\(\eta\) & \(\sqrt{1-e^2}\). \\
+\(\theta\) & True argument of latitude, \(\omega+\nu\). \\
+\(\theta_i\) & Incidence angle at the specular point, measured from the outward normal. \(\theta_t\) and \(\theta_c\) are the transmitter and receiver values returned by the solver. \\
+\(\lambda\) & Geodetic longitude. \(\lambda_s\) is the longitude of \(\mathbf{x}_s\). \\
+\(\lambda_c\) & Carrier wavelength, \(c/f_0\). \\
+\(\mu\) & Earth's gravitational parameter. \\
+\(\nu\) & True anomaly. \\
+\(\xi\) & Expected-improvement margin. \\
+\(\rho\) & Range from a surface point to a satellite. \(\rho_t=\|\mathbf{x}_s-\mathbf{r}_t\|\) and \(\rho_c=\|\mathbf{x}_s-\mathbf{r}_c\|\). \\
+\(\Pi_{\mathcal{E}}\) & Projection of a trial specular point back onto the reference ellipsoid. \\
+\(\bm{\alpha}\) & Classical elements \((a,e,i,\Omega,\omega,M)\). \\
+\(\sigma\) & Signal-portable deputy delay gradient, \(s/\sqrt{\delta_\tau h_e}\). Defined in \eqref{eq:sigddgi}. \\
+\(\sigma_{\min}\) & Smallest \(\sigma\) at which a specular point counts as resolved. \\
+\(\sigma_f\) & Prior standard deviation of the compliance surrogate. The kernel is scaled by \(\sigma_f^2\). \\
+\(\sigma_{\mathrm{GP}}\) & Posterior standard deviation of the compliance surrogate. \\
+\(\varsigma\) & Step length along \(\hat{\bm{\gamma}}_d\) in the estimate of the deputy specular point. \\
+\(\tau\) & Excess bistatic path above the path through the specular point, as a length in meters. \\
+\(\tau_{\ell}\) & The same excess counted in chips, \(\tau/\ell\). The delay--Doppler maps are drawn in \(\tau_{\ell}\). \\
+\(\tau_{\mathrm{gz}}\) & Excess path of the ring used as the boundary of the shared glistening zone. It is three GPS L1 C/A chips for every fleet. \\
+\(\tau_k\) & Excess path at the center of delay bin \(k\), equal to \(k\,\delta_\tau\). \\
+\(\upsilon\) & Fractional position of an ambiguous pair across its delay bin, \(\chi/\chi_{\max}\), in \((-1,1)\). \\
+\(\phi\), \(\Phi\) & Density and distribution function of the standard normal, used in expected improvement. \\
+\(\varphi\) & Geodetic latitude. \(\varphi_s\) is the latitude of \(\mathbf{x}_s\). \\
+\(\chi\) & Distance in the tangent plane along \(\hat{\mathbf{g}}\). \(\chi_{\max}\) is the largest \(|\chi|\) on the iso-delay ring under discussion. \\
+\(\omega\) & Argument of periapsis. \\
+\(\Omega\) & Right ascension of the ascending node. \\
+\(\mathcal{B}\) & Axis-aligned box that contains the designs the search is allowed to draw. It is larger than \(\mathcal{F}\). \\
+\(\mathcal{D}\) & Deputy path minus chief path. The transmitter leg cancels. \\
+\(\mathcal{E}\) & GRS80 reference ellipsoid. \\
+\end{symbols}
+
+% List of Abbreviations is optional.
+%\begin{abbreviations}
+  %abbr& abbreviation\cr
+%\end{abbreviations}
+
+% Nomenclature is optional.
+%\begin{nomenclature}
+ % gasoline& a transparent,
+ %   petroleum-derived flammable liquid that is used primarily
+ %   as a fuel in most spark-ignited internal combustion engines
+ %   \cite{wikipedia-gasoline}\\
+%\end{nomenclature}
+
+% Glossary is optional.
+%\begin{glossary}
+
+%\end{glossary}
+
+% Abstract is required.
+% Reference:
+%       author    = {David Palmer},
+%       pages     = {x},
+%       publisher = {Purdue University},
+% Choose:
+%     Microsoft Word
+%     West Lafayette
+%     College of Engineering
+
+\begin{abstract}
+Signals of Opportunity (SoOp) remote sensing is a technique for measuring geophysical variables with radio transmissions from non-cooperative transmitters, such as navigation or communications satellites. A passive receiver records the signal after it scatters from the surface.
+
+In SoOp bistatic geometries, the surface around the specular point -- the point at which the Earth's surface reflects the incoming signal like a mirror -- is mapped using the Doppler shift resulting from the receiver and transmitter satellites' velocities and path delay, defined as the additional time required for the signal to reach the receiver relative to the signal received from the specular point. This mapping gives rise to delay-Doppler ambiguity, as each point in that region around the specular point, known as the glistening zone, will have a mirror on the opposite side of the specular point at which the scattered signal will produce the same combination of path delay and Doppler shift, making it impossible to distinguish between the two based on the signal received by a single satellite. This limitation restricts the ability of single observations to uniquely interpret surface scattering. Observing the same region from a different position resolves this ambiguity, so long as the mirrored points have unique path delays when viewed by the second receiver.
+
+This research proposes a procedure to determine the optimal placement for additional receivers that naturally maintain proximity to a chief orbit defined by coverage requirements while resolving ambiguous pairs in the glistening zone. A simplified system of dynamics defined in relative orbital elements (ROEs) is established for the efficient propagation of candidate deputies. These dynamics include only mean motion with $J_2$ secular drift, omitting short-period oscillations, with the goal of reducing computational expenditure while maintaining long-term orbital drift. Using this dynamical model, a Bayesian optimization algorithm is then used to identify the deputy placements, bounded by a maximum relative distance to the chief, that resolve the ambiguous pairs for the greatest proportion of viable specular points over a repeating space-track.
+\end{abstract}

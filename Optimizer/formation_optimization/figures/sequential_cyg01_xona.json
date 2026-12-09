@@ -1,0 +1,27 @@
+{
+  "sat": 1,
+  "constellation": "Xona",
+  "a_km": 6793.954559155663,
+  "inc_deg": 34.94133258997229,
+  "n_chief": 23,
+  "delta_lambda_km": 26.808691265801667,
+  "C": 0.8596138374899437,
+  "n": 2486,
+  "n_overlap_fail": 0,
+  "n_sigma_fail": 349,
+  "sigma_median": 0.6644210495939029,
+  "sigma_p10": 0.2879171537096941,
+  "sigma_p90": 1.0998819447995094,
+  "R_mean_all": 0.9211581680136335,
+  "alignment": {
+    "along_median": 0.278340960601135,
+    "along_p90": 0.6081657537300926,
+    "cross_median": 0.960482330303233,
+    "cross_p10": 0.7938094467748549,
+    "fraction_closer_to_cross": 0.9601769911504425
+  },
+  "gradient": {
+    "tx_over_rx_median": 0.3897200822221114,
+    "tx_fraction_median": 0.2804306274771834
+  }
+}

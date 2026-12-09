@@ -1,0 +1,16 @@
+\ProvidesFile{ch-conclusion.tex}[2026-11-05 conclusion chapter]
+
+
+\chapter{CONCLUSION}
+
+\section{Summary}
+
+A single signals-of-opportunity receiver records a delay and a Doppler shift that two surface points can share. An iso-delay contour and an iso-Doppler line meet twice, so the power in one delay--Doppler cell cannot be assigned to one location on the Earth. A second receiver, close enough to observe the same glistening zone and displaced along the iso-Doppler direction, gives those two points different delays. This thesis places that deputy.
+
+The chief orbit and the transmitter fleets are taken as given. The deputy is written in relative orbital elements and held to the \(J_2\)-invariant slice on which the relative semimajor axis and one component of the relative inclination vanish, so the formation can stay near the chief without routine stationkeeping. At each specular point the signal-portable deputy delay gradient counts, in delay bins of the signal being scored, how far the deputy path changes across a characteristic chord of the chief ambiguity. The same local geometry supplies a first-order estimate of the deputy specular point. The overlap condition keeps a specular point only when the estimated deputy specular point lies inside a chosen multiple of the iso-delay ring of excess path $\tau_{\mathrm{gz}}$ that bounds the shared glistening zone. A cap on the distance between the receivers only limits the region the optimizer is allowed to search.
+
+Candidate deputies are propagated with the averaged relative dynamics and scored over a repeating space track, the shortest window on which the chief and the transmitters each close an integer number of orbits. Bayesian optimization searches the four free relative elements for the deputy that resolves the largest fraction of those specular points. Designs that score well are then refined by propagating both spacecraft under the high-fidelity force model. The procedure is carried through for a CYGNSS chief illuminated by GPS, by MUOS, and by Starlink.
+
+\section{Future Work}
+
+The placement found here is a geometric one. It is chosen so that a deputy can separate ambiguous delay--Doppler pairs while observing the chief's glistening zone. The scattered signal that deputy records, and the surface quantity that can be retrieved from it, are the next measurement. Producing those data about the Earth's surface requires the signal processing, calibration, and retrieval applied to the waveforms the placed receivers collect. The formations found in this thesis are the receiver placements those studies can start from.

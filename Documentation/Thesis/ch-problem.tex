@@ -1,0 +1,1433 @@
+\ProvidesFile{ch-problem.tex}[2026-11-05 problems chapter]
+
+
+\chapter{PROBLEM FORMATION}
+
+\section{Overview}
+The goal of this work is to develop a procedure to determine the optimal orbit for a passive deputy receiver relative to a prescribed chief so that the deputy measures the same glistening zone and resolves the delay--Doppler ambiguity in it, while the formation stays passively bounded. The chief orbit and the transmitter fleets are treated as inputs; only the deputy's relative state is optimized. Motivation, prior art, and the broader mission context are developed in the Introduction. This chapter defines the dynamical models, including the $J_2$-invariant slice on which a deputy remains passively bounded, the transmitter environment, the specular geometry, the iso-delay and iso-Doppler contours of a delay--Doppler map, and the signal-portable deputy delay gradient along the iso-Doppler direction (SigDDGI), together with the first-order deputy specular separation that the overlap condition uses, that enter the subsequent optimization.
+
+The placement follows three steps, drawn in Figure~\ref{fig:geometry-overview}.
+
+\begin{enumerate}
+    \item One receiver. The glistening zone is the whole surface region that still scatters appreciable power toward the receiver. It is fixed by the surface-slope distribution and the bistatic geometry, and it is not a window in delay or Doppler~\cite{ZavorotnyVoronovich2000,GarrisonPNT2021}. Inside it, an iso-delay curve and an iso-Doppler curve meet twice. The two meetings fall in one cell of the power delay--Doppler map, and that map has had the carrier phase removed by squaring and averaging.
+    \item A second receiver. The deputy sees the same transmitter from a different position. A displacement along the chief iso-Doppler direction gives the two surface points different deputy path delays, so they fall in different delay cells. The two glistening zones have to cover the same patch. The overlap condition is the test of that requirement: the deputy specular point, estimated to first order from the chief specular point, must lie inside a chosen multiple of an iso-delay ring used to bound the shared zone. The formal statement is equation~\eqref{eq:overlap} in Section~\ref{sec:overlap-gate}.
+    \item A bounded relative orbit. The deputy is written in relative orbital elements and held on the slice that does not drift apart under secular \(J_2\). The search then chooses the relative state, inside a distance bound, that resolves the largest fraction of the ambiguous pairs.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[>=stealth, font=\small]
+    % Surface arc: center (0,-6.5), radius 6.5, from 54 deg to 126 deg.
+    % Specular point at 80 deg, where the transmitter and chief rays
+    % make equal angles with the outward normal.
+    \coordinate (O) at (0,-6.5);
+    \coordinate (S) at (1.129,-0.099);
+    \coordinate (T) at (-1.669,2.087);
+    \coordinate (C) at (2.765,0.433);
+    \coordinate (D) at (2.885,0.653);
+    \fill[black!4] (3.821,-1.241) arc (54:126:6.5) -- cycle;
+    \begin{scope}
+        \clip[overlay] (O) circle (6.5);
+        \fill[blue!35, rotate around={170:(S)}] (S) ellipse (1.05 and 0.52);
+    \end{scope}
+    \draw[thick] (3.821,-1.241) arc (54:126:6.5);
+    \draw[thick] (T) -- (S);
+    \draw[thick] (C) -- (S);
+    \draw[thick] (D) -- (S);
+    \fill (T) circle (1.4pt) node[above left] {Transmitter};
+    \fill (C) circle (1.4pt) node[below=2pt] {Chief};
+    \fill (D) circle (1.4pt) node[above right] {Deputy};
+    \fill (S) circle (1.3pt);
+    \node[font=\scriptsize, align=center, anchor=south, inner sep=1pt] at (1.20,0.16) {specular\\point};
+    \node[font=\scriptsize, anchor=north] at (1.13,-0.58) {glistening zone};
+
+    % --- surface inset ---
+    \begin{scope}[shift={(4.9,-1.25)}]
+        \draw[thick] (-0.3,0) rectangle (4.15,3.15);
+        \node[anchor=south, font=\scriptsize] at (1.9,3.15) {Tangent plane at the specular point};
+        \draw[red!70!black] (2.0,1.45) ellipse (1.35 and 0.78);
+        \draw[red!70!black] (2.0,1.45) ellipse (0.9 and 0.5);
+        \draw[blue!70!black, dashed] (2.45,1.62) ellipse (1.25 and 0.72);
+        \draw[blue!70!black, dashed] (2.45,1.62) ellipse (0.82 and 0.46);
+        \draw[black] (0.45,1.45) -- (3.7,1.45);
+        \fill (1.1,1.45) circle (1.15pt) node[above left, font=\tiny] {$k$};
+        \fill (2.9,1.45) circle (1.15pt) node[above left, font=\tiny] {$k'$};
+        \node[red!70!black, font=\scriptsize, anchor=north] at (2.0,0.64) {Chief Iso-Delay};
+        \node[blue!70!black, font=\scriptsize, anchor=south] at (2.45,2.40) {Deputy Iso-Delay};
+        \node[font=\scriptsize, anchor=west] at (-0.15,1.2) {Iso-Doppler};
+    \end{scope}
+\end{tikzpicture}%
+}
+\caption{Schematic of the bistatic geometry with two receivers. The signal originates at the transmitter and is sent down to the surface. The signal that scatters off the specular point will be captured by the receivers. The inset is the tangent plane at that point: one iso-Doppler line meets each chief iso-delay curve twice, at a pair \(k\) and \(k'\). The deputy iso-delay curves are shifted, so the same pair does not share the same delay when measured by the deputy.}
+\label{fig:geometry-overview}
+\end{figure}
+
+Two further names are fixed here, because neither is standard outside this thesis. A chip is one period of a pseudorandom ranging code, the delay unit of a spread-spectrum navigation signal. For a transmission with no such code, the same role is played by one resolution cell of the occupied bandwidth. The path length of that cell is \(c/B\), and the definition is written out where the delay bin is introduced in Section~\ref{sec:sigddgi}. The overlap condition, named in step~2, requires the estimated deputy specular point to lie inside the iso-delay ring used to bound the shared glistening zone.
+
+\section{Propagators}
+\label{sec:propagators}
+
+Candidate formations are evaluated with an inexpensive averaged relative-orbital-element (ROE) model and certified with a high-fidelity numerical propagator. Clohessy--Wiltshire (CW) equations are not used as the inner-loop dynamics because they assume a circular chief, locally linearized relative motion, and relative distances small enough that differential $J_2$ is negligible. While these are all reasonable assumptions for the satellites being considered, secular $J_2$ and differential mean motion will accumulate over time and require regular corrective maneuvers, so the low-fidelity propagator must, at a minimum, retain first-order $J_2$ effects. The high-fidelity stage uses Orekit~\cite{orekit_13_1_5} to more faithfully model the true dynamics once a design has been selected.
+
+\subsection{ROEs}
+\label{sec:roe}
+
+Begin with the set of classical Keplerian orbital elements, $\bm{\alpha}=\left[ a,e,i,\Omega,\omega,M \right]$, and define a set of nondimensional relative orbital elements, $\delta\bm{\alpha}$~\cite{DAmico2010PhD,DiMauro2018}:
+\begin{equation}
+\delta\bm{\alpha} =
+\begin{bmatrix}
+\delta a \\
+\delta \lambda \\
+\delta e_x \\
+\delta e_y \\
+\delta i_x \\
+\delta i_y
+\end{bmatrix}
+=
+\begin{bmatrix}
+a_d / a_c - 1 \\
+(u_d - u_c) + (\Omega_d-\Omega_c)\cos(i_c) \\
+e_d\cos(\omega_d) - e_c\cos(\omega_c) \\
+e_d\sin(\omega_d) - e_c\sin(\omega_c) \\
+i_d - i_c \\
+(\Omega_d - \Omega_c)\sin(i_c)
+\end{bmatrix}
+\label{eq:roes}
+\end{equation}
+
+In equation~\eqref{eq:roes}, the subscripts $c$ and $d$ denote the chief and deputy satellites, $a$ is the semi-major axis, $e$ is eccentricity, $i$ is inclination, $\Omega$ is right ascension of the ascending node, $\omega$ is the argument of periapsis, $M$ is mean anomaly, and $u=\omega+M$ is the mean argument of latitude. Equivalently, $\delta\lambda=(M_d-M_c)+(\omega_d-\omega_c)+(\Omega_d-\Omega_c)\cos(i_c)$. In the relative elements, $\delta a$ is the relative semi-major axis, $\delta\lambda$ is relative mean longitude, $\delta e_x$ and $\delta e_y$ are the components of the relative eccentricity vector, and $\delta i_x$ and $\delta i_y$ are the components of the relative inclination vector. The symbol $a$ in the classical elements is a semi-major axis in meters. The relative element $\delta a$ is not that difference of semi-major axes. From equation~\eqref{eq:roes},
+\begin{equation}
+\delta a = \frac{a_d}{a_c}-1 = \frac{a_d-a_c}{a_c},
+\end{equation}
+so $\delta a$ is dimensionless and the dimensional difference is $a_c\,\delta a$. A lowercase $\delta$ marks a component of the relative state: the relative orbital elements, the Hill components $\delta r_r$, $\delta r_t$, and $\delta r_n$, and the delay bin $\delta_\tau$. The relative-position vector built from those Hill components is $\delta\mathbf{r}$. A capital $\Delta$ marks a difference of two absolute elements, as in $\Delta a$, $\Delta e$, $\Delta M$, and $\Delta\Omega$, or an advance, as in $\Delta t$, $\Delta u$, and $\Delta f$. The Earth-ellipsoid semi-major axis in Section~\ref{sec:specular} is written $a_E$, so it does not share this symbol. Because these relative orbital elements include the components of the eccentricity vector, they circumvent the singularity present for circular orbits defined in classical orbital elements, but they still encounter a singularity for equatorial orbits.
+
+With the relative orbital elements defined, consider the secular drift from $J_2$ Earth oblateness on both the chief and the deputy~\cite{DiMauro2018,Gaias2015J2,Sullivan2016AnglesOnly}:
+\begin{equation}
+\dot{\bm{\alpha}}_{J_2}
+=
+\begin{bmatrix}
+\dot{a} \\
+\dot{e} \\
+\dot{i} \\
+\dot{\omega} \\
+\dot{\Omega} \\
+\dot{M}
+\end{bmatrix}
+=
+\frac{3nJ_2R_E^2}{4a^2\eta^4}
+\begin{bmatrix}
+0 \\
+0 \\
+0 \\
+5\cos^2{\left(i\right)}-1 \\
+-2\cos(i) \\
+3\eta\cos^2(i)
+\end{bmatrix}
+\qquad
+n=\sqrt{\frac{\mu}{a^3}}
+\qquad
+\eta=\sqrt{1-e^2}
+\label{eq:j2-drift}
+\end{equation}
+
+Differentiating equation~\eqref{eq:roes} and substituting equation~\eqref{eq:j2-drift} yields
+\begin{equation}
+\delta\dot{\bm{\alpha}} =
+\begin{bmatrix}
+\delta \dot a \\
+\delta \dot\lambda \\
+\delta \dot e_x \\
+\delta \dot e_y \\
+\delta \dot i_x \\
+\delta \dot i_y
+\end{bmatrix}
+=
+\begin{bmatrix}
+\left(\dot a_d a_c - a_d\dot a_c\right)/a_c^2 \\
+(\dot M_d - \dot M_c) + (\dot \omega_d -\dot \omega_c) + (\dot \Omega_d-\dot \Omega_c)\cos(i_c) + (\Omega_d-\Omega_c)\dot i_c\sin(i_c) \\
+\left(\dot e_d\cos(\omega_d) -e_d\dot \omega_d\sin(\omega_d) \right)- \left(\dot e_c\cos(\omega_c) -e_c\dot \omega_c\sin(\omega_c) \right) \\
+\left(\dot e_d\sin(\omega_d) + e_d\dot\omega_d\cos(\omega_d) \right)- \left(\dot e_c\sin(\omega_c) +e_c\dot\omega_c\cos(\omega_c)\right)\\
+\dot i_d - \dot i_c \\
+(\dot \Omega_d - \dot \Omega_c)\sin(i_c) + (\Omega_d - \Omega_c)\dot i_c\cos(i_c)
+\end{bmatrix}
+\label{eq:diff-roes}
+\end{equation}
+\begin{equation}
+\delta\dot{\bm{\alpha}} =
+\begin{bmatrix}
+\delta \dot a \\
+\delta \dot\lambda \\
+\delta \dot e_x \\
+\delta \dot e_y \\
+\delta \dot i_x \\
+\delta \dot i_y
+\end{bmatrix}
+=
+\begin{bmatrix}
+0 \\
+(\eta_d p_{i,d} k_{J_2,d} - \eta_c p_{i,c} k_{J_2,c})+(k_{J_2,d} q_{i,d}-k_{J_2,c} q_{i,c})\cos(i_c) \\
+-e_d q_{i,d}\sin(\omega_d)+e_c q_{i,c}\sin(\omega_c) \\
+e_d q_{i,d}\cos(\omega_d) - e_c q_{i,c}\cos(\omega_c)\\
+0 \\
+-2(k_{J_2,d}\cos(i_d)-k_{J_2,c}\cos(i_c))\sin(i_c)
+\end{bmatrix}
+\label{eq:eoms}
+\end{equation}
+\begin{equation*}
+q_i = 5\cos^2(i)-1
+\qquad
+p_i = 3\cos^2(i)
+\qquad
+k_{J_2} = \frac{3nJ_2R_E^2}{4a^2\eta^4}
+\qquad
+n=\sqrt{\frac{\mu}{a^3}}.
+\end{equation*}
+The $J_2$ secular terms in equation~\eqref{eq:eoms} follow from substituting equation~\eqref{eq:j2-drift} into equation~\eqref{eq:diff-roes}. Keplerian along-track drift from $\delta a\neq 0$ is \emph{not} included in $\delta\dot\lambda$; it appears in the first-order position map through the $-\tfrac{3}{2}\delta a\,\Delta u$ term in Subsection~\ref{sec:roe-mapping}. Adding $(n_d-n_c)$ to $\delta\dot\lambda$ while retaining that mapping term double-counts the effect and over-predicts the along-track relative distance.
+
+\subsubsection{Propagation and deputy reconstruction}
+\label{sec:roe-propagation}
+Equation~\eqref{eq:eoms} is integrated for $\delta\bm{\alpha}(t)$ while the chief is advanced in mean elements under the secular $J_2$ model of equation~\eqref{eq:j2-drift}. At each step the deputy is recovered from the chief and propagated ROEs by inverting equation~\eqref{eq:roes}:
+\begin{equation}
+M_d = M_c + \delta\lambda - (\omega_d-\omega_c) - (\Omega_d-\Omega_c)\cos(i_c),
+\label{eq:deputy-mean-anomaly}
+\end{equation}
+with $a_d=a_c(1+\delta a)$, $i_d=i_c+\delta i_x$, $\Omega_d=\Omega_c+\delta i_y/\sin(i_c)$ (for $i_c\neq 0$), and $(e_{x,d},e_{y,d})=(e_{x,c}+\delta e_x,\,e_{y,c}+\delta e_y)$ defining $(e_d,\omega_d)$. Initial relative elements for validation are formed from the mean orbital elements of the chief and the deputy, obtained by orbit-averaging onboard osculating samples and inverting the first-order $J_2$ short-period semimajor-axis correction of Kozai~\cite{Kozai1959} (Section~\ref{sec:cyg02-cyg07-validation}); when comparing against osculating onboard or Orekit histories, $\delta\lambda_0$ is anchored to the osculating branch at epoch so all three traces share the same starting longitude offset.
+
+\subsubsection{Position mapping}
+\label{sec:roe-mapping}
+To impose constraints that depend on relative geometry, the deputy position has to be written in the chief's local-vertical local-horizontal (LVLH) frame. The radial, along-track, and normal unit vectors at the chief are
+\begin{equation}
+\hat{\mathbf{o}}_r = \frac{\mathbf{r}_c}{\lVert\mathbf{r}_c\rVert},
+\qquad
+\hat{\mathbf{o}}_n = \frac{\mathbf{r}_c\times\mathbf{v}_c}{\lVert\mathbf{r}_c\times\mathbf{v}_c\rVert},
+\qquad
+\hat{\mathbf{o}}_t = \hat{\mathbf{o}}_n\times\hat{\mathbf{o}}_r.
+\label{eq:rtn-basis}
+\end{equation}
+The deputy position in this frame is the projection of the inertial separation,
+\begin{equation}
+\begin{bmatrix}
+\delta r_r \\
+\delta r_t \\
+\delta r_n
+\end{bmatrix}
+=
+\begin{bmatrix}
+\left( \mathbf{r}_d - \mathbf{r}_c \right) \cdot \mathbf{\hat{o}}_r \\
+\left( \mathbf{r}_d - \mathbf{r}_c \right) \cdot \mathbf{\hat{o}}_t \\
+\left( \mathbf{r}_d - \mathbf{r}_c \right) \cdot \mathbf{\hat{o}}_n
+\end{bmatrix}.
+\label{eq:relative-rtn}
+\end{equation}
+
+\begin{figure}
+\centering
+    \begin{tikzpicture}[scale=1.2, >=stealth]
+
+    % --- Geometry parameters ---
+    \def\Re{3}            % Earth radius (figure units)
+    \def\Rorb{4.0}         % Orbit radius
+    \def\inc{20}            % Inclination [deg]
+    \def\thetaref{305}       % Chief location on orbit [deg]
+    \def\axlen{1.0}        % Hill-frame axis length
+
+    % Orbit--Earth disk intersections on the projected ellipse (top arc only)
+    \pgfmathsetmacro{\ratiore}{(\Re/\Rorb)*(\Re/\Rorb)}
+    \pgfmathsetmacro{\hidesin}{sqrt((1-\ratiore)/(cos(\inc)*cos(\inc)))}
+    \pgfmathsetmacro{\thetahi}{asin(\hidesin)}
+    \pgfmathsetmacro{\thetalo}{180-\thetahi}
+
+    % --- Orbit behind Earth (dashed top arc only) ---
+    \draw[thick, dashed, black!65]
+        plot[domain=\thetahi:\thetalo, samples=80, smooth]
+        ({\Rorb*cos(\x)}, {\Rorb*sin(\x)*sin(\inc)});
+
+    % --- Earth ---
+    \draw[thick] (0,0) circle (\Re);
+
+    % --- Orbit in front of / outside Earth (solid) ---
+    \draw[thick]
+        plot[domain=\thetalo:360, samples=80, smooth]
+        ({\Rorb*cos(\x)}, {\Rorb*sin(\x)*sin(\inc)});
+    \draw[thick]
+        plot[domain=0:\thetahi, samples=80, smooth]
+        ({\Rorb*cos(\x)}, {\Rorb*sin(\x)*sin(\inc)});
+
+    % --- Reference chief location on orbit ---
+    \pgfmathsetmacro{\xref}{\Rorb*cos(\thetaref)}
+    \pgfmathsetmacro{\zref}{\Rorb*sin(\thetaref)*sin(\inc)}
+    \coordinate (Chief) at (\xref, \zref);
+
+    % RTN basis at chief (ECI: x right, y into page, z up)
+    \pgfmathsetmacro{\ct}{cos(\thetaref)}
+    \pgfmathsetmacro{\st}{sin(\thetaref)}
+    \pgfmathsetmacro{\ci}{cos(\inc)}
+    \pgfmathsetmacro{\si}{sin(\inc)}
+    \pgfmathsetmacro{\rx}{\ct}
+    \pgfmathsetmacro{\rz}{\st*\si}
+    \pgfmathsetmacro{\tx}{-\st}
+    \pgfmathsetmacro{\tz}{\ct*\si}
+    \pgfmathsetmacro{\nz}{\ci}
+    \pgfmathsetmacro{\rnorm}{sqrt(\rx*\rx + \rz*\rz)}
+    \pgfmathsetmacro{\tnorm}{sqrt(\tx*\tx + \tz*\tz)}
+
+    \pgfmathsetmacro{\rEx}{\axlen*\rx/\rnorm}
+    \pgfmathsetmacro{\rEz}{\axlen*\rz/\rnorm}
+    \pgfmathsetmacro{\tEx}{\axlen*\tx/\tnorm}
+    \pgfmathsetmacro{\tEz}{\axlen*\tz/\tnorm}
+    \pgfmathsetmacro{\nEz}{\axlen}
+
+    % Hill / LVLH basis at chief
+    \draw[myarrow, very thick, red!75!black] (Chief) -- ++(\rEx, \rEz)
+        node[left, font=\small] {$\mathbf{\hat{o}}_r$};
+    \draw[myarrow, very thick, green!50!black] (Chief) -- ++(\tEx, \tEz)
+        node[below right, font=\small] {$\mathbf{\hat{o}}_t$};
+    \draw[myarrow, very thick, orange!85!black] (Chief) -- ++(0, \nEz)
+        node[above, font=\small] {$\mathbf{\hat{o}}_n$};
+
+    \filldraw[black] (Chief) circle (2.2pt);
+
+    \draw[myarrow, very thick, black] (0,0) -- ++(Chief);
+    \node[below left, font=\small] at (\xref/2,\zref/2) {$\mathbf{r}_c$};
+
+    \end{tikzpicture}
+
+    \caption{Chief-centered Hill (LVLH) frame
+    $\left[\mathbf{\hat{o}}_r,\mathbf{\hat{o}}_t,\mathbf{\hat{o}}_n\right]$ on a slightly inclined circular reference orbit,
+    viewed along the equatorial plane. The dashed segment indicates the portion of the orbit passing behind Earth.}
+    \label{fig:hill-frame}
+\end{figure}
+
+The chief position is $r\,\hat{\mathbf{o}}_r$, with scalar radius $r$ and true argument of latitude $\theta=\omega+\nu$, so a neighboring orbit differs from it by a change in $r$ and a change in $\hat{\mathbf{o}}_r$. A first-order change in the unit vector is perpendicular to $\hat{\mathbf{o}}_r$, and the radial component of equation~\eqref{eq:relative-rtn} retains only the change in the scalar radius,
+\begin{equation}
+\delta r_r = \Delta r.
+\label{eq:radial-scalar}
+\end{equation}
+The radius on one orbit is $r=a(1-e^2)/(1+e\cos\nu)$. Its true anomaly is tied to the mean anomaly by Kepler's equation, and the two partials needed below are
+\begin{equation}
+\frac{\partial\nu}{\partial M} = \frac{(1+e\cos\nu)^2}{\eta^3},
+\qquad
+\frac{\partial\nu}{\partial e} = \frac{\sin\nu}{\eta^2}\,(2+e\cos\nu),
+\label{eq:anomaly-partials}
+\end{equation}
+with $\eta=\sqrt{1-e^2}$. Differentiating $r$ through $\nu(M,e)$ then gives the three radial coefficients. The mean-anomaly chain is
+\begin{equation}
+\frac{\partial r}{\partial M}
+= \frac{\partial r}{\partial\nu}\,\frac{\partial\nu}{\partial M}
+= \frac{a e\sin\nu}{\eta},
+\label{eq:radius-mean}
+\end{equation}
+because $\partial r/\partial\nu = a\eta^2 e\sin\nu/(1+e\cos\nu)^2$ and $r=a\eta^2/(1+e\cos\nu)$. The same chain in $e$, at fixed $M$, reduces to $-a\cos\nu$, and $\partial r/\partial a=r/a$. Equation~\eqref{eq:radial-scalar} is therefore
+\begin{equation}
+\delta r_r = \frac{r}{a}\,\Delta a - a\cos\nu\,\Delta e + \frac{a e\sin\nu}{\eta}\,\Delta M.
+\label{eq:radial-elements}
+\end{equation}
+
+The along-track and normal components are the radius times the rotation of $\hat{\mathbf{o}}_r$. The true argument of latitude advances by a rotation about $\hat{\mathbf{o}}_n$. The inclination advances by a rotation about the ascending-node direction $\cos\theta\,\hat{\mathbf{o}}_r - \sin\theta\,\hat{\mathbf{o}}_t$. The node advances by a rotation about the polar axis $\sin\theta\sin i\,\hat{\mathbf{o}}_r + \cos\theta\sin i\,\hat{\mathbf{o}}_t + \cos i\,\hat{\mathbf{o}}_n$. The along-track and normal parts of those three rotations are
+\begin{equation}
+\hat{\mathbf{o}}_t\cdot \mathrm{d}\hat{\mathbf{o}}_r = \mathrm{d}\theta + \cos i\,\mathrm{d}\Omega,
+\qquad
+\hat{\mathbf{o}}_n\cdot \mathrm{d}\hat{\mathbf{o}}_r = \sin\theta\,\mathrm{d}i - \cos\theta\sin i\,\mathrm{d}\Omega.
+\label{eq:rtn-angular}
+\end{equation}
+Multiplied by the radius, and with $\Delta\theta=\Delta\omega+\Delta\nu$,
+\begin{equation}
+\delta r_t = r\left(\Delta\omega + \Delta\nu + \cos i\,\Delta\Omega\right),
+\qquad
+\delta r_n = r\left(\sin\theta\,\Delta i - \cos\theta\sin i\,\Delta\Omega\right).
+\label{eq:angular-separation}
+\end{equation}
+The true-anomaly change at fixed $a$ is $\Delta\nu=(\partial\nu/\partial M)\Delta M+(\partial\nu/\partial e)\Delta e$ from equation~\eqref{eq:anomaly-partials}, and $\theta=\omega+\nu$, so the coefficient of $\Delta M$ in $\delta r_t$ is $r(1+e\cos\nu)^2/\eta^3$ and the coefficient of $\Delta e$ is $r\sin\nu\,(2+e\cos\nu)/\eta^2$. Collecting equation~\eqref{eq:radial-elements} with these coefficients is the first-order map at finite eccentricity~\cite{Alfriend2000Perturbations,DAmico2010PhD},
+\begin{equation}
+\begin{bmatrix}
+\delta r_r \\
+\delta r_t \\
+\delta r_n
+\end{bmatrix}
+=
+\begin{bmatrix}
+\dfrac{r}{a}\Delta a + \dfrac{a e \sin\nu}{\eta}\Delta M - a\cos\nu\,\Delta e \\[1em]
+\dfrac{r}{\eta^{3}}(1+e\cos\nu)^{2}\Delta M + r\,\Delta\omega
++ \dfrac{r\sin\nu}{\eta^{2}}(2+e\cos\nu)\Delta e
++ r\,\Delta\Omega\cos i \\[1em]
+r\left(\sin(\nu+\omega)\Delta i - \cos(\nu+\omega)\Delta\Omega\sin i\right)
+\end{bmatrix}.
+\label{eq:direct-mapping}
+\end{equation}
+
+The receiver orbits used here are near-circular, so each coefficient is expanded through first order in $e$ and the leading radius is replaced by $a$. Then $\eta\to 1$, $r(1+e\cos\nu)^2/\eta^3\to a(1+2e\cos\nu)$, and $r\sin\nu\,(2+e\cos\nu)/\eta^2\to 2a\sin\nu$, while a product of $e$ with $\Delta e$ is left out. With $\theta=\omega+\nu$, equation~\eqref{eq:direct-mapping} becomes
+\begin{equation}
+\begin{bmatrix}
+\delta r_r \\
+\delta r_t \\
+\delta r_n
+\end{bmatrix}
+=
+\begin{bmatrix}
+\Delta a - a\,\Delta e \cos\nu + a e\,\Delta M \sin\nu \\
+a(\Delta\omega+\Delta M) + a\,\Delta \Omega \cos i + 2a\,\Delta e \sin\nu + 2a e\,\Delta M \cos\nu \\
+a\sin(\nu+\omega)\,\Delta i - a\cos(\nu+\omega)\,\Delta \Omega \sin i
+\end{bmatrix}.
+\label{eq:pos-mapping-circular}
+\end{equation}
+
+Equation~\eqref{eq:roes} packages the same small angles into quantities that stay defined as $e\to 0$. For a chief element $(e,\omega)$ and a deputy element $(e+\Delta e,\omega+\Delta\omega)$,
+\begin{equation}
+\begin{bmatrix}
+\delta e_x \\
+\delta e_y
+\end{bmatrix}
+=
+\begin{bmatrix}
+(e+\Delta e)\cos(\omega+\Delta\omega) - e\cos\omega \\
+(e+\Delta e)\sin(\omega+\Delta\omega) - e\sin\omega
+\end{bmatrix}
+\approx
+\begin{bmatrix}
+\Delta e \cos\omega - e\,\Delta\omega\sin\omega \\
+\Delta e \sin\omega + e\,\Delta\omega\cos\omega
+\end{bmatrix},
+\label{eq:eccentricity-expansion}
+\end{equation}
+together with $\delta a=\Delta a/a$, $\delta i_x=\Delta i$, $\delta i_y=\Delta\Omega\sin i$, and $\delta\lambda=(\Delta\omega+\Delta M)+\Delta\Omega\cos i$. The mean argument of latitude remains $u=\omega+M$. The true argument of latitude is $\theta=\omega+\nu$, already used in the finite-eccentricity map. On the near-circular orbits scored here, $\theta-u$ is of order $e$, and that difference is the same order as the products dropped in the reduction, so the trigonometric coefficients below are written in $u$. Projecting equation~\eqref{eq:eccentricity-expansion} on $(\cos u,\sin u)$ gives
+\begin{equation}
+\delta e_x\cos u + \delta e_y\sin u = \Delta e\cos\nu + e\,\Delta\omega\sin\nu,
+\label{eq:ecc-radial}
+\end{equation}
+and the orthogonal combination is
+\begin{equation}
+\delta e_x\sin u - \delta e_y\cos u = \Delta e\sin\nu - e\,\Delta\omega\cos\nu.
+\label{eq:ecc-along}
+\end{equation}
+The eccentricity terms in equation~\eqref{eq:pos-mapping-circular} differ from these projections by pieces proportional to $e(\Delta\omega+\Delta M)$. That factor is a chief eccentricity times a relative angle, and it is omitted at the same order as the other such products already dropped. The chief orbit used for the catalogs has mean eccentricity $e\approx 1.5\times 10^{-3}$, the average of the osculating eccentricity over one revolution of the CYG01 record. A product of that eccentricity with a relative displacement of $25~\mathrm{km}$ is about $40~\mathrm{m}$ of position, and with a displacement of $50~\mathrm{km}$ it is about $75~\mathrm{m}$. One GPS delay bin is $73~\mathrm{m}$, so on the separations of the refined deputies the omitted piece is a fraction of a bin, and at the $50~\mathrm{km}$ cap it reaches about one bin. The cross-track row is exactly $a(\delta i_x\sin u - \delta i_y\cos u)$. The mean-longitude part of the along-track row is $a\,\delta\lambda$.
+
+One further along-track term comes from the mean motions rather than from the geometry at a single epoch. Kepler's law gives $\delta n/n=-\tfrac{3}{2}\delta a$. The rate $\delta\dot\lambda$ integrated in equation~\eqref{eq:eoms} carries the $J_2$ contribution only, so this Keplerian mismatch has to enter the position. After the chief argument of latitude has advanced by $\Delta u$ from the epoch at which $\delta\lambda$ is defined, the deputy leads by $-\tfrac{3}{2}\delta a\,\Delta u$ in angle. At one epoch, $\Delta u=0$. Assembling these pieces with the chief semimajor axis $a_c$ gives
+\begin{equation}
+\begin{bmatrix}
+\delta r_r \\
+\delta r_t \\
+\delta r_n
+\end{bmatrix}
+\approx a_c
+\begin{bmatrix}
+\delta a - \delta e_x \cos u - \delta e_y \sin u \\
+-\dfrac{3}{2}\delta a\,\Delta u + \delta \lambda + 2\delta e_x \sin u - 2\delta e_y \cos u \\
+\delta i_x \sin u - \delta i_y \cos u
+\end{bmatrix}.
+\label{eq:linear-mapping}
+\end{equation}
+
+The mapped Hill position is the left-hand side of equation~\eqref{eq:linear-mapping}. The Hill position is the same three components taken from $\mathbf{r}_d-\mathbf{r}_c$, with the chief and the deputy each integrated as its own orbit and the difference projected onto the chief radial, along-track, and cross-track directions. The accuracy of the map is the difference of those two vectors. The chief for the test is a low-Earth-orbit receiver with mean semimajor axis \(6793.955~\mathrm{km}\), the orbit used for the simulations in Chapter~4. One relative element is stepped at a time, and the map is evaluated at that chief's argument of latitude with $\Delta u=0$. Figure~\ref{fig:roe-map-error} plots the difference out to a relative distance of \(100~\mathrm{km}\). A separation of \(100~\mathrm{km}\) is farther than any optimal trajectory is expected to lie. The constraint that keeps the search inside a smaller neighborhood is set in Section~\ref{sec:distance-constraint}.
+
+At \(100~\mathrm{km}\) the position error is \(99~\mathrm{m}\) for \(\delta a\), \(0.84~\mathrm{km}\) for \(\delta\lambda\), \(0.38~\mathrm{km}\) for \(\delta e_x\), \(0.33~\mathrm{km}\) for \(\delta e_y\), \(1.22~\mathrm{km}\) for \(\delta i_x\), and \(1.04~\mathrm{km}\) for \(\delta i_y\). The curves bend upward, so the same elements at \(50~\mathrm{km}\) give \(50~\mathrm{m}\), \(0.24~\mathrm{km}\), \(0.11~\mathrm{km}\), \(82~\mathrm{m}\), \(0.31~\mathrm{km}\), and \(0.22~\mathrm{km}\), and at \(25~\mathrm{km}\) they give \(25~\mathrm{m}\), \(77~\mathrm{m}\), \(41~\mathrm{m}\), \(20~\mathrm{m}\), \(82~\mathrm{m}\), and \(65~\mathrm{m}\). The next subsection removes \(\delta a\) and \(\delta i_x\) from the search. The errors that remain are those of \(\delta\lambda\), \(\delta e_x\), \(\delta e_y\), and \(\delta i_y\).
+
+A relative-position error \(\varepsilon_r\) changes the deputy path difference across a surface chord of length \(w\) by about \(w\varepsilon_r/\rho\), with \(\rho\) the receiver range. For a chord of a few tens of kilometers and a range of several hundred kilometers, the \(65\) to \(80~\mathrm{m}\) errors in \(\delta\lambda\) and \(\delta i_y\) near \(25~\mathrm{km}\) change that path difference by a few meters. One GPS delay bin is \(73~\mathrm{m}\), so on the separations the distance constraint admits, the mapping error is a small fraction of the bin that decides the pair. The same path change is many bins of a \(240~\mathrm{MHz}\) waveform. Those Starlink scores are accepted only after the high-fidelity rescore of Section~\ref{sec:refine}, which rebuilds the geometry from the numerical ephemeris.
+
+\begin{figure}[H]
+\centering
+  \includegraphics[width=\linewidth]{leo_roe_map_error.png}
+    \caption{Position error of the first-order map against relative distance for a low-Earth-orbit chief, one relative element at a time. The signed curves are the Hill-frame components of the mapped position minus the Hill position of the chief and deputy orbits, and the norm is the length of that difference. Where the norm lies on the radial curve, the error is radial. The comparison stops at \(100~\mathrm{km}\).}
+  \label{fig:roe-map-error}
+\end{figure}
+
+\subsubsection{$J_2$ invariance}
+\label{sec:j2inv}
+
+The secular rates of equation~\eqref{eq:eoms} and the along-track term of equation~\eqref{eq:linear-mapping} grow when $\delta a\neq 0$ or $\delta i_x\neq 0$. A relative semimajor axis produces a Keplerian mean-motion mismatch, which appears as the $-\tfrac{3}{2}\delta a\,\Delta u$ drift in along-track position. A relative inclination component $\delta i_x$ changes the nodal rate through equation~\eqref{eq:j2-drift}, so the relative inclination vector unwinds and the formation opens out of plane. Either channel accumulates over successive orbits and requires regularly planned maneuvers to restore proximity.
+
+Setting
+\begin{equation}
+\delta a = 0, \qquad \delta i_x = 0
+\end{equation}
+removes both secular channels at first order. The remaining four relative elements
+\begin{equation}
+\mathbf{x}_{\mathrm{roe}} = \bigl(\delta\lambda,\; \delta e_x,\; \delta e_y,\; \delta i_y\bigr)
+\end{equation}
+span the manifold
+\begin{equation}
+\mathcal{M}
+=
+\bigl\{\,
+\delta\bm{\alpha}:\;
+\delta a=0,\;
+\delta i_x=0
+\,\bigr\}.
+\label{eq:manifold}
+\end{equation}
+A more precise matching of $\dot\Omega$ at finite $\delta i$ can admit a small compensating $\delta a$; that is the Schaub--Alfriend $J_2$-invariant relative-orbit construction~\cite{SchaubAlfriend2001,Alfriend2010FormationFlying}. The near-circular slice used here freezes $\delta a=\delta i_x=0$ and treats $(\delta\lambda,\delta e_x,\delta e_y,\delta i_y)$ as free design coordinates.
+
+On $\mathcal{M}$, the first-order Hill map of Subsection~\ref{sec:roe-mapping} reduces to a linear transformation of the design. With $\mathbf{x}_{\mathrm{roe}}=(\delta\lambda,\delta e_x,\delta e_y,\delta i_y)$,
+\begin{equation}
+\delta\mathbf{r}
+=
+\begin{bmatrix}
+\delta r_r \\ \delta r_t \\ \delta r_n
+\end{bmatrix}
+\approx a_c\, M(u)\,
+\begin{bmatrix}
+\delta\lambda \\ \delta e_x \\ \delta e_y \\ \delta i_y
+\end{bmatrix},
+\qquad
+M(u)
+=
+\begin{bmatrix}
+0 & -\cos u & -\sin u & 0 \\
+1 & 2\sin u & -2\cos u & 0 \\
+0 & 0 & 0 & -\cos u
+\end{bmatrix}.
+\label{eq:map-manifold}
+\end{equation}
+$M(u)$ depends on the chief argument of latitude alone. At each catalog epoch that angle is already known, so the deputy position of every candidate is one product of this matrix with the four-element design, and the same $M(u)$ serves the whole search. The first column is a constant along-track bias from $\delta\lambda$. The second and third columns are the $2{:}1$ in-plane ellipse from $(\delta e_x,\delta e_y)$. The last column is the cross-track amplitude from $\delta i_y$~\cite{DAmico2010PhD,Alfriend2000Perturbations}. Figure~\ref{fig:roe-hill} draws those components in the chief Hill frame. Figure~\ref{fig:DOF-test} then varies each coordinate in turn while holding the others at zero. The axes of that figure are the same components: $R$ is $\delta r_r$, $T$ is $\delta r_t$, and $N$ is $\delta r_n$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=stealth, font=\small]
+    \coordinate (C) at (0,0);
+    \coordinate (D) at (2.35,0.7);
+    \coordinate (N) at (1.55,1.55);
+    \draw[very thick, red!75!black, ->] (C) -- (0,2.5) node[above] {$\hat{\mathbf{o}}_r$};
+    \draw[very thick, green!50!black, ->] (C) -- (4.3,0) node[right] {$\hat{\mathbf{o}}_t$};
+    \draw[very thick, orange!85!black, ->] (C) -- (-1.55,1.7) node[above left] {$\hat{\mathbf{o}}_n$};
+    \draw[thick] (1.35,0.15) ellipse (1.45 and 0.62);
+    \fill (C) circle (1.3pt) node[below left] {chief};
+    \fill (D) circle (1.5pt) node[right=2pt] {deputy};
+    \draw[dashed] (C) -- (2.35,0);
+    \draw[dashed] (2.35,0) -- (D);
+    \draw[dashed, orange!85!black] (D) -- (N);
+    \node[below left] at (0.15,-0.35) {$\delta r_t$};
+    \node[below] at (2.7,-0.55) {$\delta r_r$};
+    \node[above left] at (1.7,1.35) {$\delta r_n$};
+    \node[font=\scriptsize, align=center] at (1.35,-1.35) {$(\delta e_x,\delta e_y)$};
+    \node[font=\scriptsize, green!40!black, anchor=west] at (3.35,-0.35) {$\delta\lambda$ along $\hat{\mathbf{o}}_t$};
+    \node[font=\scriptsize, orange!70!black, align=left] at (-2.55,0.35) {$\delta i_y$ along $\hat{\mathbf{o}}_n$};
+\end{tikzpicture}
+\caption{Chief Hill components of the deputy on the $J_2$-invariant slice. The radial and along-track axes lie in the chief orbital plane. The cross-track axis $\hat{\mathbf{o}}_n$ completes the right-handed frame of \eqref{eq:rtn-basis}. On that slice, $\delta\lambda$ shifts the deputy along $\hat{\mathbf{o}}_t$, $(\delta e_x,\delta e_y)$ trace the in-plane ellipse, and $\delta i_y$ sets the amplitude along $\hat{\mathbf{o}}_n$. The dashed segments are $\delta r_r$, $\delta r_t$, and $\delta r_n$ from \eqref{eq:map-manifold}.}
+\label{fig:roe-hill}
+\end{figure}
+
+One relative cycle of each free element, with the other three held at zero, is drawn in Figure~\ref{fig:DOF-test}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{DOF_test.png}
+    \caption{Resulting relative trajectories highlighting the effect of varying each degree of freedom for a $J_2$-invariant orbit.}
+    \label{fig:DOF-test}
+\end{figure}
+
+\subsection{Orekit}
+\label{sec:orekit-propagation}
+
+The averaged ROE model in equation~\eqref{eq:eoms} retains only the dominant $J_2$ secular rates and deliberately omits short-period motion, higher-order gravity harmonics, atmospheric drag, solar radiation pressure, and third-body perturbations. Those omissions are appropriate inside the optimization loop, where thousands of candidate formations must be evaluated at low cost, but they are insufficient when a selected configuration must be validated against flight data or assessed for mission feasibility over multi-day horizons. For that outer loop, a Cowell numerical propagator implemented in Orekit~\cite{orekit_13_1_5} integrates the translational equations of motion in an Earth-centered inertial frame with force models matched to small LEO spacecraft such as CYGNSS.
+
+\subsubsection{Force models and rationale}
+
+Each perturbation included in the detailed propagator addresses a physical effect that can bias relative geometry, secular element drift, or comparison to onboard ephemerides if neglected.
+
+\paragraph{Nonspherical gravity.}
+Earth's gravitational potential is represented with normalized spherical harmonics through degree and order $20 \times 20$ using Orekit's Holmes--Featherstone formulation on a WGS84 ellipsoid. The ROE integrator captures only the first-order $J_2$ secular terms in equation~\eqref{eq:j2-drift}. Higher zonal harmonics ($J_3$, $J_4$, \ldots) introduce additional secular and long-period effects on inclination, argument of periapsis, and mean motion, while tesseral terms couple the orbit to Earth rotation and produce resonant behavior at specific inclinations and altitudes. Including a truncated but high-degree field recovers the principal short-period oscillations in semimajor axis, eccentricity, and inclination that appear in osculating element histories, which is essential when validating the ROE model against reported onboard states or when ranking formations whose relative-distance budget is only marginally larger than the omitted short-period ripple.
+
+\paragraph{Atmospheric drag.}
+Drag is modeled with the NRLMSISE-00 atmosphere and an isotropic drag coefficient applied to a fixed cross-sectional area and spacecraft mass. For CYGNSS-class vehicles ($m \approx 28~\mathrm{kg}$, ballistic area on the order of $10^{-2}~\mathrm{m}^2$, $C_d \approx 2.2$), drag is the dominant dissipative force below roughly $600~\mathrm{km}$ altitude and remains non-negligible for low-perigee LEO formations considered in SoOp studies. Even at operational CYGNSS altitudes ($\sim 500~\mathrm{km}$), drag contributes to semimajor-axis decay and eccentricity evolution that pure $J_2$ theory does not reproduce. Drag is therefore enabled in validation runs so that optimized passive formations are not accepted on the basis of a conservative model that would predict artificially stable relative motion.
+
+\paragraph{Solar radiation pressure (SRP).}
+SRP is applied as an isotropic normal force proportional to spacecraft area, mass, and a radiation-pressure coefficient. For lightweight platforms with large effective area-to-mass ratio, SRP perturbs eccentricity and argument of periapsis on timescales comparable to the formation evaluation window. While smaller than drag for dense LEO orbits, SRP is included because it is a persistent non-gravitational acceleration with no analogue in the Gauss-averaged ROE equations; omitting it would systematically misalign long-horizon osculating elements relative to flight-propagated ephemerides.
+
+\paragraph{Third-body gravitation.}
+Point-mass attractions from the Sun and Moon are superposed on the central gravity field. At LEO altitudes their direct acceleration is small compared with Earth's monopole, but they drive long-period inclination and node precession and couple to the higher-degree geopotential in numerical integration. Third-body effects are included so that multi-day validation captures the same perturbation environment assumed in operational orbit determination, rather than an idealized two-body-plus-$J_2$ problem.
+
+\subsubsection{Integration, frames, and role in the workflow}
+
+The equations of motion are integrated with an adaptive Runge--Kutta (Dormand--Prince 8(5,3)) Cowell scheme and tight position/velocity tolerances ($10^{-12}~\mathrm{m}$ and $10^{-12}~\mathrm{m\,s^{-1}}$). Earth-fixed force models (gravity field and drag) are evaluated in the ITRF frame; the propagated state is maintained in EME2000, and osculating Keplerian elements for comparison are reported in TEME to align with conventional NORAD-style element sets.
+
+Initial conditions may be drawn from reported onboard position and velocity in ECEF, transformed to the inertial frame, or from classical elements mapped to Cartesian state. When the high-fidelity propagator is compared with the averaged ROE model, Orekit is initialized from the instantaneous osculating state at epoch, while the ROE integrator uses mean elements obtained as described in Section~\ref{sec:cyg02-cyg07-validation}. This distinction mirrors the separation between mean-element secular theory and osculating ephemeris propagation.
+
+In the overall workflow, the ROE integrator supplies the inner-loop cost evaluation over candidate $\delta\bm{\alpha}_0$, the position mapping of Subsection~\ref{sec:roe-mapping} translates propagated ROEs into the chief and deputy positions used for SigDDGI, and Orekit propagation confirms that the winning configurations remain viable once short-period effects and non-$J_2$ perturbations are restored. A comparison with contemporaneous CYGNSS L1 ephemerides for a chief--deputy pair (Section~\ref{sec:cyg02-cyg07-validation}) exercises this hierarchy directly on the relative state that the optimizer manipulates.
+
+\subsubsection{Mean versus osculating elements and the Kozai conversion}
+\label{sec:mean}
+\label{sec:kozai}
+
+The averaged theory is posed in mean orbital elements. ``Mean line'' below is only a name for that set: the orbit average of the osculating elements, with the semimajor axis then converted from osculating to mean. Osculating elements---the instantaneous Keplerian fit to $(\mathbf{r},\mathbf{v})$---contain short-period $J_2$ ripple, especially in semimajor axis~\cite{Brouwer1959,Kozai1959}. Before ROE propagation, the chief (and, when reconstructing a deputy from ROEs, the deputy) is reduced to those mean elements: short-period content is averaged over an orbit, and a first-order Kozai correction converts the remaining osculating semimajor axis to its mean counterpart~\cite{Kozai1959},
+\begin{equation}
+a_{\mathrm{osc}}
+= \bar a + \frac{J_2 R_E^2}{\bar a}\, g_{J_2}(\nu),
+\qquad
+g_{J_2}(\nu)
+=
+\left(\frac{1+e\cos\nu}{1-e^2}\right)^{\!3}
+\bigl[1-3\sin^2 i\,\sin^2(\omega+\nu)\bigr].
+\label{eq:kozai}
+\end{equation}
+Inversion for $\bar a$ is a quadratic; $e,i,\Omega,\omega$ are retained at their orbit averages and $M$ follows from epoch $\nu$.
+
+The same formula run forward seeds an approximate osculating semimajor axis from known mean elements when a high-fidelity propagator needs Cartesian initial conditions and no flight $\mathbf{r},\mathbf{v}$ are available. Applying the mean elements directly as if they were osculating injects a spurious mean-motion mismatch between chief and deputy; the forward Kozai map removes that inconsistency before Orekit Cowell integration.~\cite{Brouwer1959,orekit_13_1_5,Kozai1959}.
+
+\subsection{Transmitter Constellations}
+\label{sec:transmitter-constellations}
+
+In contrast to the chief and deputy receivers, whose relative configuration is the subject of optimization, the transmitters are treated as \emph{passive} emitters of opportunity. Their trajectories are not design variables; rather, each candidate formation is evaluated against the time-varying geometry imposed by one or more existing transmitter fleets. During the search those trajectories are mean-element Keplerian orbits with the secular \(J_2\) rates below. They are not integrated numerically in Orekit. Orekit is used for the chief and the deputy after a design has been selected. The transmitter position and velocity enter the specular-point solution and the SigDDGI of Section~\ref{sec:ddgi}, and must therefore be available at every time step of the low-fidelity propagation.
+
+The analysis supports the following transmitter constellations, grouped by typical orbital regime. Any subset may be activated for a given mission study.
+
+\begin{itemize}
+    \item \textbf{Medium Earth orbit (MEO) navigation:} GPS, GLONASS, Galileo, BeiDou.
+    \item \textbf{Geosynchronous and near-geosynchronous communications:} MUOS.
+    \item \textbf{Low Earth orbit (LEO) communications and data relay:} ORBCOMM, Iridium, Starlink.
+    \item \textbf{LEO navigation:} Xona Pulsar.
+\end{itemize}
+
+Propagation is available for every fleet above, and each fleet can be selected for a SigDDGI score. Table~\ref{tab:tx-signals} lists the regime, the number of satellites, the carrier, and the bandwidth used for each fleet. That bandwidth is the rate $R$ that sets one chip of bistatic path in Section~\ref{sec:sigddgi}. GLONASS is frequency-division multiplexed, so the carrier in the table is the channel-zero frequency; the offset of a few hundred kilohertz does not enter \(\sigma\). GPS, Galileo, MUOS, ORBCOMM, and Starlink are the operational spacecraft in the bundled NORAD two-line element files. GLONASS, BeiDou, and Iridium are the operational counts published by their operators: \(24\), \(37\), and \(66\). The BeiDou count includes the geostationary and inclined geosynchronous satellites together with the medium-Earth-orbit satellites. The Iridium count is the operational constellation, and the operator also flies in-orbit spares. Xona Pulsar is the published full constellation: \(258\) circular satellites at an orbit radius of \(7451~\mathrm{km}\), twelve planes of \(16\) at \(53^\circ\) and six planes of \(11\) at \(97^\circ\). Satellites are spaced evenly in each plane, and adjacent planes are offset by one satellite spacing. The absolute nodal longitude is not in the public description. The catalog signal is Pulsar X1. Pulsar X5, at \(1190.51625~\mathrm{MHz}\) and \(10.23~\mathrm{Mcps}\), is the companion navigation signal; the delay bin uses the X1 chip rate.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Transmitter signals available for compliance scoring. The satellite count is the number of operational spacecraft for that fleet.}
+    \label{tab:tx-signals}
+    \begin{tabular}{@{}llrlll@{}}
+        \toprule
+        Constellation & Regime & \multicolumn{1}{c}{Satellites} & Signal & Carrier & Bandwidth \\
+        \midrule
+        GPS      & MEO      & 31    & L1 C/A         & 1575.42 MHz  & 1.023 Mcps \\
+        GLONASS  & MEO      & 24    & L1 C/A         & 1602 MHz     & 0.511 Mcps \\
+        Galileo  & MEO      & 28    & E1             & 1575.42 MHz  & 1.023 Mcps \\
+        BeiDou   & MEO      & 37    & B1I            & 1561.098 MHz & 2.046 Mcps \\
+        MUOS     & Near-GEO & 5     & UHF            & 370 MHz      & 3.84 Mcps \\
+        ORBCOMM  & LEO      & 36    & subscriber VHF & 137.5 MHz    & 10 kHz \\
+        Iridium  & LEO      & 66    & simplex        & 1626.27 MHz  & 35 kHz \\
+        Starlink & LEO      & 10721 & Ku OFDM        & 11.7 GHz     & 240 MHz \\
+        Xona     & LEO      & 258   & Pulsar X1      & 1593.32 MHz  & 1.023 Mcps \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+GPS, GLONASS, Galileo, and the BeiDou medium-Earth-orbit satellites provide L-band signals at altitudes near $20{,}000~\mathrm{km}$ and are the primary sources for GNSS-reflectometry style SoOp observations. MUOS operates in a near-geosynchronous regime and introduces geometry dominated by long ranges from the transmitters to the receivers. The LEO systems occupy altitudes from a few hundred kilometers to roughly $1{,}500~\mathrm{km}$, offering dense temporal sampling at the expense of shorter visibility arcs.
+
+Each transmitter is initialized from a NORAD TLE pair $(\mathcal{L}_1,\mathcal{L}_2)$ associated with a unique spacecraft identifier. At the TLE reference epoch $t_0$, the mean classical elements
+\begin{equation}
+    \bm{\alpha}_{t,0} = \left[a_{t,0},\, e_t,\, i_t,\, \Omega_{t,0},\, \omega_{t,0},\, M_{t,0}\right]
+    \label{eq:tx-init-elements}
+\end{equation}
+are extracted from the standard fixed-field format of $\mathcal{L}_2$. Inclination, right ascension of the ascending node, argument of periapsis, and mean anomaly are read directly in degrees and converted to radians. Eccentricity is recovered from the implied decimal field, and mean motion $n_t$ is obtained from the reported revolutions per day. The mean semi-major axis follows from Kepler's third law,
+\begin{equation}
+    a_{t,0} = \left(\frac{\mu}{n_t^2}\right)^{1/3},
+    \qquad
+    n_t = \sqrt{\frac{\mu}{a_{t,0}^3}},
+    \label{eq:tx-mean-motion}
+\end{equation}
+with $\mu$ the Earth's gravitational parameter. The TLE epoch is referenced in UTC and mapped to terrestrial time for consistency with the inertial propagation clock. Trajectories are then propagated with a mean-element Keplerian model that includes the dominant $J_2$ effects: secular rotation of the ascending node and argument of periapsis, and a short-period modulation of the semi-major axis. This fidelity is sufficient for SoOp geometry evaluation during iterative optimization and is consistent with the averaged $J_2$ treatment applied to the receiver formation in equation~\eqref{eq:j2-drift}.
+
+Let $t$ denote time on the inertial propagation clock and $t_0$ the TLE reference epoch of a given transmitter. Define the semi-latus rectum $p_t = a_{t,0}(1-e_t^2)$. The secular rates follow from the first-order $J_2$ theory~\cite{DiMauro2018} and coincide with the non-zero entries of equation~\eqref{eq:j2-drift} when expressed in mean elements:
+\begin{equation}
+    \dot{\Omega}_t = -\frac{3 n_t J_2 R_E^2}{2 p_t^2}\cos i_t,
+    \qquad
+    \dot{\omega}_t = \frac{3 n_t J_2 R_E^2}{4 p_t^2}\left(5\cos^2 i_t - 1\right).
+    \label{eq:tx-j2-secular}
+\end{equation}
+The mean anomaly advances at the two-body rate $n_t$ given in equation~\eqref{eq:tx-mean-motion}:
+\begin{equation}
+    M_t = M_{t,0} + n_t (t - t_0).
+    \label{eq:tx-mean-anomaly}
+\end{equation}
+At each evaluation time, mean longitude elements are updated as
+\begin{equation}
+    \Omega_t = \Omega_{t,0} + \dot{\Omega}_t (t - t_0),
+    \qquad
+    \omega_t = \omega_{t,0} + \dot{\omega}_t (t - t_0),
+    \label{eq:tx-secular-update}
+\end{equation}
+and the true anomaly $\nu_t$ is obtained from $M_t$ by solving Kepler's equation. A first-order short-period correction to the semi-major axis is then applied before mapping to the osculating radius,
+\begin{equation}
+    g_{J_2}(\nu_t) = \left(\frac{1 + e_t\cos\nu_t}{1-e_t^2}\right)^{\!3}
+    \left[1 - 3\sin^2 i_t \,\sin^2(\omega_t + \nu_t)\right],
+    \label{eq:tx-j2-short-period}
+\end{equation}
+\begin{equation}
+    a_t = a_{t,0} + \frac{J_2 R_E^2}{a_{t,0}}\, g_{J_2}(\nu_t),
+    \qquad
+    r_t = \frac{a_t(1-e_t^2)}{1 + e_t\cos\nu_t}.
+    \label{eq:tx-osc-sma}
+\end{equation}
+The position and velocity in the Earth-centered inertial frame are assembled in the perifocal basis and rotated into inertial coordinates by the standard $3$-$1$-$3$ sequence $(\Omega_t, i_t, \omega_t)$:
+\begin{equation}
+    \mathbf{r}_t = r_t
+    \begin{bmatrix}
+        \cos\nu_t \\ \sin\nu_t \\ 0
+    \end{bmatrix}_{\mathcal{P}}
+    \qquad
+    \mathbf{v}_t = \sqrt{\frac{\mu}{a_t(1-e_t^2)}}
+    \begin{bmatrix}
+        -\sin\nu_t \\ e_t + \cos\nu_t \\ 0
+    \end{bmatrix}_{\mathcal{P}},
+    \label{eq:tx-rv-perifocal}
+\end{equation}
+where the subscript $\mathcal{P}$ denotes the perifocal frame. The resulting $\mathbf{r}_t$ and $\mathbf{v}_t$ are rotated into $\mathcal{N}$ and supplied to the specular-point solver and the SigDDGI evaluation at each time step of the simulation.
+
+Because the cost function depends on transmitter--receiver--surface geometry, every evaluation of a candidate deputy configuration requires the contemporaneous states of all active transmitters. The mean-element $J_2$ model provides these states analytically at arbitrary $t$ without numerical orbit integration, which keeps the inner loop of the optimization tractable when many transmitters and time samples are involved. When a formation candidate has been selected, the same initialization catalog may be reused in the Orekit~\cite{orekit_13_1_5} propagator of Section~\ref{sec:orekit-propagation} to recover short-period effects omitted from equations~\eqref{eq:tx-j2-short-period}--\eqref{eq:tx-osc-sma}; for the purposes of ranking relative formations during search, however, the model above captures the dominant long-term drift and the principal $J_2$ signature that governs repeated access to favorable scattering geometries.
+
+
+\subsection{Validation}
+\label{sec:cyg02-cyg07-validation}
+\label{sec:orekit-validation}
+
+The objective of this section is to test the two propagators against flight data on a pair that actually comes close, and then to say whether the residual is small enough for a delay--Doppler decision. It is a validation of the relative state, not one of the optimized formations in Chapter~4. CYGNSS Satellites~2 and~7 (CYG02, CYG07) are one of the close-approach cases in the flight record: from 19:15:00 to 23:05:00~UTC on 2026-01-10 ($\approx 3.8$~h) the two spacecraft have several close encounters, and that window is the test. Both the averaged relative orbital element model of Section~\ref{sec:roe-propagation} and the high-fidelity Orekit propagator of Section~\ref{sec:orekit-propagation} are compared with the onboard states over that window. Concurrent L1 DDMI geolocation products supply ECEF position and velocity for both spacecraft at a common five-minute cadence ($47$ matched samples). Osculating classical elements are reconstructed in TEME without an initial orbit-determination correction; onboard relative orbital elements follow from equation~\eqref{eq:roes} with true-anomaly arguments of latitude. True Hill-frame relative position is obtained by projecting $\mathbf{r}_d-\mathbf{r}_c$ onto the chief radial--along-track--cross-track basis.
+
+Mean orbital elements for both spacecraft are obtained in two steps. First, the onboard osculating classical elements are orbit-averaged over one revolution, beginning at the window epoch and running forward. The record holds no samples before that epoch, and the loaded window is only long enough to contain that one period. The average runs over a whole revolution, so a term that varies once per orbit averages to zero. Second, the remaining first-order $J_2$ short-period correction to the semimajor axis is removed by inverting the Kozai relation between the osculating and mean values~\cite{Kozai1959},
+\begin{equation}
+    a_\mathrm{osc} = \bar{a} + \frac{J_2 R_E^2}{\bar{a}}\,g_{J_2}(\nu),
+    \qquad
+    g_{J_2}(\nu) =
+    \left(\frac{1+e\cos\nu}{1-e^2}\right)^{\!3}
+    \bigl[1 - 3\sin^2 i\,\sin^2(\omega+\nu)\bigr],
+    \label{eq:osc-to-mean-sma}
+\end{equation}
+solved for the mean semimajor axis $\bar{a}$ at the epoch true anomaly; averaged $e$, $i$, $\Omega$, and $\omega$ are retained, and the mean anomaly follows from that epoch true anomaly. The relative state $\delta\bm{\alpha}_0$ is then formed from these mean elements via equation~\eqref{eq:roes}, except that $\delta\lambda_0$ is anchored to the osculating onboard branch at epoch so that all three element traces share the same starting longitude offset. Integration of equation~\eqref{eq:eoms} then advances $\delta\bm{\alpha}(t)$ while the chief evolves under the secular $J_2$ model. For Cartesian comparison, ROE relative position uses the first-order map of Subsection~\ref{sec:roe-mapping}; Orekit instead propagates each spacecraft independently from its osculating inertial state at epoch with the $20\times20$ gravity, drag, SRP, and third-body force models of Section~\ref{sec:orekit-propagation}, and forms relative position directly from the resulting chief and deputy Cartesian states.
+
+The corresponding Hill-frame geometry is shown in Figure~\ref{fig:cyg02-cyg07-hill-trajectory}. The passes where the two spacecraft close are the loops through the origin of that frame. The orbital-element histories used for the same comparison appear in Figure~\ref{fig:cyg02-cyg07-elements}. Figure~\ref{fig:cyg02-cyg07-error} is the residual against the onboard relative position. The averaged ROE map differs from that position by several kilometers over the window. Orekit stays within about \(2.5~\mathrm{km}\). Those residuals are the short-period motion and the forces left out of the averaged model, on a pair that is not held to the \(J_2\)-invariant slice and is not a design being scored. Several kilometers of relative position would move a GPS path difference by a large fraction of one delay bin, by the estimate in Subsection~\ref{sec:roe-mapping}, so this comparison is not offered as evidence that the averaged model can itself decide a pair. What the study uses is the second step already built into the search: a design ranked with the averaged model is scored again with the Orekit ephemeris. On the GPS case that rescore changes the compliant fraction by about \(10^{-3}\) (Section~\ref{sec:sim-traj}).
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{relative_trajectory_hill_cyg02_cyg07_validation.png}
+    \caption{Chief Hill-frame relative trajectory of CYG07 with respect to CYG02 over the same proximity window. Onboard and Orekit curves use Cartesian relative position; the ROE curve uses the first-order $\delta\bm{\alpha}$ mapping of Subsection~\ref{sec:roe-mapping}. Circles mark epoch; crosses mark the window end.}
+    \label{fig:cyg02-cyg07-hill-trajectory}
+\end{pagefigure}
+
+\begin{pagefigure}
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{classical_elements_cyg02_cyg07_validation.png}
+    \caption{Resulting orbital element time history from the propagator validation test. Osculating elements are calculated directly from the recorded states for the onboard data and Orekit simulation and recovered from the relative elements for ROE propagation.}
+    \label{fig:cyg02-cyg07-elements}
+\end{pagefigure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{relative_position_error_cyg02_cyg07_validation.png}
+    \caption{Relative-position residual of CYG07 with respect to CYG02 against the onboard state, in the chief Hill frame. The upper panel is the averaged ROE model with the first-order map. The lower panel is Orekit. The window is the close-approach test of this section. Residuals of several kilometers are large compared with one GPS delay bin, which is why a ranked design is scored again with the numerical ephemeris before it is reported.}
+    \label{fig:cyg02-cyg07-error}
+\end{figure}
+
+\section{Specular Point Determination}
+\label{sec:specular}
+
+The specular point is the point on the Earth ellipsoid that minimizes the transmitter--surface--receiver path. Several published solutions exist for that point. Southwell and Dempster solve Snell's law on the WGS84 ellipsoid and show that spherical approximations, and some minimum-path iterations, are in error at the latitudes used for reflectometry~\cite{SouthwellDempster2018}. Gleason and coauthors start from an ellipsoidal specular point and then move it onto a digital elevation model by matching delay, Doppler, and the reflection angles~\cite{Gleason2020Land}. Agrawal, Taguchi, and Ramalingam give the closed-form extension of Alhazen's problem from a sphere to a quadric mirror: the reflection point satisfies an eighth-degree polynomial~\cite{Agrawal2011Alhazen}. The same geometry, specialized to GNSS reflectometry, is reviewed by Garrison and coauthors~\cite{GarrisonPNT2021}. The construction used here follows Fermat's principle on the GRS80 ellipsoid. A spherical Alhazen quartic, following Eberly~\cite{Eberly2022Alhazen}, seeds a projected gradient iteration on the ellipsoid. The iteration is the minimum-path method. It is used because the eighth-degree quadric root and the Southwell--Dempster construction are alternative solvers of the same point, and the gradient iteration returns that point once the spherical seed is close.
+
+Given Earth-centered, Earth-fixed (ECEF) positions for the receiver $\mathbf{r}_{c}$ and transmitter $\mathbf{r}_{t}$, the specular point $\mathbf{r}_{s}$ minimizes the total path length
+\begin{equation}
+    P_s(\mathbf{r}_{s}) = \|\mathbf{r}_{s}-\mathbf{r}_{c}\| + \|\mathbf{r}_{s}-\mathbf{r}_{t}\|,
+\end{equation}
+subject to $\mathbf{r}_{s}$ lying on the GRS80 reference ellipsoid~\cite{Moritz1980GRS80}
+\begin{equation}
+    \mathcal{E}
+= \left\{
+  \mathbf{r} \in \mathbb{R}^3 \; \vert \;
+  \frac{r_x^2+r_y^2}{a_E^2} + \frac{r_z^2}{b_E^2} = 1
+  \right\}
+\end{equation}
+where \(a_E = 6378137~\text{m}\) is the Earth-ellipsoid semi-major axis and \(b_E = a_E(1-f_E)\) with flattening \(f_E = 1/298.257222100882711\). The coordinates \((r_x,r_y,r_z)\) are the Earth-fixed components of \(\mathbf{r}\). This \(a_E\) is not a spacecraft semi-major axis, and \(b_E\) is not a receiver separation.
+
+The specular path \(P_s\) is the sum of the two legs. Its gradient is the sum of the unit direction vectors from \(\mathbf{r}_{s}\) to each endpoint:
+\begin{equation}
+    \nabla P_s(\mathbf{r}_{s}) = \frac{\mathbf{r}_{s}-\mathbf{r}_{c}}{\|\mathbf{r}_{s}-\mathbf{r}_{c}\|} + \frac{\mathbf{r}_{s}-\mathbf{r}_{t}}{\|\mathbf{r}_{s}-\mathbf{r}_{t}\|}.
+\end{equation}
+The algorithm applies a fixed-gain projected gradient descent:
+\begin{align}
+    \tilde{\mathbf{r}}_{s,k+1} &= \mathbf{r}_{s,k} - K_s \, \nabla P_s(\mathbf{r}_{s,k}), \\
+    \mathbf{r}_{s,k+1} &= \Pi_{\mathcal{E}}(\tilde{\mathbf{r}}_{s,k+1}),
+\end{align}
+where \(K_s\) is a configurable step gain (default \(2 \times 10^5\)) and \(\Pi_{\mathcal{E}}\) orthogonally projects the tentative update onto the ellipsoid by scaling along the surface normal. Iterations continue until the correction norm $\|\mathbf{r}_{s,k+1}-\mathbf{r}_{s,k}\|$ falls below a tolerance (default $0.1~\text{m}$) or a maximum iteration count is reached.
+
+\subsection{Analytic spherical initial guess}
+\label{sec:alhazen}
+Convergence rate of the projected descent depends strongly on the starting surface point, so an accurate initial guess will greatly reduce the computational expense of convergence. To seed the initial guess, use a closed-form specular estimate on a local approximating sphere---classical Alhazen's problem of finding the reflection point between two exterior points on a sphere---before polishing on the ellipsoid. Let $R_g$ be the GRS80 geocentric radius along that same inverse-square direction (a cheap latitude-dependent osculating sphere), and scale the endpoint positions to unit-sphere coordinates $\mathbf{A}=\mathbf{r}_{c}/R_g$ and $\mathbf{B}=\mathbf{r}_{t}/R_g$. Following Eberly's quartic formulation~\cite{Eberly2022Alhazen}, the unit reflection point is sought in the form $\mathbf{N}=p_A\mathbf{A}+q_A\mathbf{B}$ with $p_A>0$, $q_A>0$. Writing $u_A=\mathbf{A}\cdot\mathbf{A}$, $v_A=\mathbf{A}\cdot\mathbf{B}$, and $w_A=\mathbf{B}\cdot\mathbf{B}$, the admissible coefficients satisfy the quartic
+\begin{equation}
+\begin{aligned}
+r_A(p_A)
+&=
+4u_A(u_A w_A-v_A^2)\,p_A^4
++ 4(v_A^2-u_A w_A)\,p_A^3
++ (u_A+2v_A+w_A-4u_A w_A)\,p_A^2 \\
+&\quad
++ 2(w_A-v_A)\,p_A
++ (w_A-1)
+= 0,
+\end{aligned}
+\label{eq:alhazen-quartic}
+\end{equation}
+with
+\begin{equation}
+q_A = \frac{1+p_A-2u_A p_A^2}{1+2v_A p_A}.
+\end{equation}
+Among the real roots with $p_A>0$ and $q_A>0$, the pair that minimizes the unit-sphere path length $\|\mathbf{A}-\mathbf{N}\|+\|\mathbf{B}-\mathbf{N}\|$ is retained, yielding the spherical specular $\mathbf{r}_{s}^{\mathrm{(sph)}}=R_g\,\mathbf{N}$. That point is then projected onto GRS80 to form $\mathbf{r}_{s,0}=\Pi_{\mathcal{E}}(\mathbf{r}_{s}^{\mathrm{(sph)}})$, after which the projected-gradient MPL iteration proceeds as before. If the quartic yields no valid root, the iteration starts from the inverse-square direction instead.
+Because Earth flattening is small, the spherical Alhazen estimate already lies close to the ellipsoidal minimum-path point, so the MPL stage typically converges in far fewer iterations than from the inverse-square start while leaving the converged GRS80 solution unchanged. Parallel transmitter and receiver directions reduce to the nadir reflection $\mathbf{N}=\mathbf{A}/\|\mathbf{A}\|$.
+
+Upon convergence, the iteration returns the specular position $\mathbf{r}_{s}$ in ECEF along with geodetic latitude, longitude, and height via a closed-form GRS80 conversion, the residual gradient magnitude, transmitter and receiver incidence angles $\theta_\text{t}$ and $\theta_\text{c}$ computed from the local surface normal, and the bisector alignment error $\theta_\text{t}-\theta_\text{c}$. These diagnostics verify that the surface normal bisects the incoming and reflected rays, ensuring a physically consistent specular reflection geometry. A specular point with either incidence above $60^\circ$ is dropped before scoring: beyond that angle the glistening zone is a poor match to the retrieval geometry the formation is being designed for, and the horizon itself is $90^\circ$. For the chief, the specular point returned here is the point $\mathbf{x}_s$ of the sections that follow. The symbol $\mathbf{r}_s$ is the iteration variable of this solver.
+
+\section{Iso-delay and iso-Doppler contours}
+\label{sec:ddm-contours}
+
+A delay--Doppler map draws two families of curves on the Earth ellipsoid about one receiver's specular point. An iso-delay curve is a level set of the bistatic path in excess of the path through that specular point. An iso-Doppler curve is a level set of the bistatic Doppler in excess of the Doppler at that same point. The chief map uses the chief state $(\mathbf{r}_c,\mathbf{v}_c)$ and the chief specular point. The deputy map uses $(\mathbf{r}_d,\mathbf{v}_d)$ and the deputy specular point from the solver of Section~\ref{sec:specular}. In either case the receiver position and its Earth-relative velocity are written $\mathbf{r}$ and $\mathbf{v}$, and the specular point is written $\mathbf{x}_s$. The maps in Figures~\ref{fig:delay-doppler-example} and~\ref{fig:delay-doppler-pair-example} are these curves for one transmitter and two receivers. Each receiver's excesses are measured from its own specular point. The score in Section~\ref{sec:ddgi} uses the local geometry at the chief specular point and does not build either map.
+
+Let $\mathbf{x}$ be a point of the GRS80 ellipsoid $\mathcal{E}$. The bistatic path, and the unit looks from the transmitter and the receiver toward $\mathbf{x}$, are
+\begin{equation}
+P(\mathbf{x})
+=
+\lVert\mathbf{x}-\mathbf{r}_t\rVert
++
+\lVert\mathbf{x}-\mathbf{r}\rVert,
+\qquad
+\hat{\mathbf{u}}_t
+=
+\frac{\mathbf{x}-\mathbf{r}_t}{\lVert\mathbf{x}-\mathbf{r}_t\rVert},
+\qquad
+\hat{\mathbf{u}}
+=
+\frac{\mathbf{x}-\mathbf{r}}{\lVert\mathbf{x}-\mathbf{r}\rVert}.
+\label{eq:ddm-path}
+\end{equation}
+The surface is fixed in the Earth frame, so the path rate is the closing speed along each look,
+\begin{equation}
+\dot P(\mathbf{x})
+=
+-\hat{\mathbf{u}}_t\cdot\mathbf{v}_t
+-
+\hat{\mathbf{u}}\cdot\mathbf{v}.
+\label{eq:ddm-path-rate}
+\end{equation}
+Dividing by the carrier wavelength $\lambda_c=c/f_0$ gives the Doppler,
+\begin{equation}
+f(\mathbf{x})
+=
+-\frac{\dot P(\mathbf{x})}{\lambda_c}
+=
+\frac{1}{\lambda_c}
+\bigl(
+\hat{\mathbf{u}}_t\cdot\mathbf{v}_t
++
+\hat{\mathbf{u}}\cdot\mathbf{v}
+\bigr).
+\label{eq:ddm-doppler}
+\end{equation}
+The two fields that are contoured are the excesses over the specular point,
+\begin{equation}
+\tau_{\ell}(\mathbf{x})
+=
+\frac{P(\mathbf{x})-P(\mathbf{x}_s)}{\ell},
+\qquad
+\Delta f(\mathbf{x})
+=
+f(\mathbf{x})-f(\mathbf{x}_s),
+\label{eq:ddm-excess}
+\end{equation}
+where one chip of path is $\ell=c/B$ and $B$ is the bandwidth in Table~\ref{tab:tx-signals}. The geometric excess path, in meters, is $\ell\,\tau_{\ell}$. Section~\ref{sec:sigddgi} uses that length. On the example maps, $B=1.023~\mathrm{Mcps}$ and $f_0=1575.42~\mathrm{MHz}$, so $\tau_{\ell}$ is in GPS L1 C/A chips and $\Delta f$ is in hertz. Those maps draw
+\begin{equation}
+\tau_{\ell}
+\in
+\bigl\{\tfrac12,\,1,\,\tfrac32,\,2,\,\tfrac52,\,3\bigr\},
+\qquad
+\Delta f
+=
+500\,k~\mathrm{Hz},
+\label{eq:ddm-levels}
+\end{equation}
+for every integer $k$, including zero, whose level falls inside the window. The numbered points on the figures are the intersections of one of these delay levels with one of these Doppler levels. Each intersection has a partner on the same two levels, and that partner is the ambiguous point.
+
+The level sets are computed by sampling $\mathcal{E}$. A uniform mesh in geodetic latitude $\varphi$ and longitude $\lambda$ is laid over a neighborhood of $\mathbf{x}_s$, and $\tau_{\ell}$ and $\Delta f$ are evaluated at every node from \eqref{eq:ddm-path}--\eqref{eq:ddm-excess}. The drawn curve follows the requested level by linear interpolation between neighboring nodes that straddle it. In free space the constant-path locus is an ellipsoid of revolution with foci at the transmitter and the receiver~\cite{ZavorotnyVoronovich2000}. The curve on the map is the intersection of that ellipsoid with GRS80, obtained from the mesh. The constant-Doppler locus is obtained from the same mesh.
+
+GRS80 is the surface the nodes occupy~\cite{Moritz1980GRS80}. The geodetic height is zero, so the conversion from $(\varphi,\lambda)$ lands on $\mathcal{E}$. With the semi-major axis $a_E$ and the flattening $f_E$ of Section~\ref{sec:specular}, the squared first eccentricity of the reference ellipsoid is $e_E^2=f_E(2-f_E)$. The principal radii of curvature are the prime-vertical radius and the meridional radius~\cite{TorgeMuller2012},
+\begin{align}
+R_N(\varphi)
+&=
+\frac{a_E}{\sqrt{1-e_E^2\sin^2\varphi}},
+\label{eq:ddm-rn}\\
+R_M(\varphi)
+&=
+\frac{a_E(1-e_E^2)}{\bigl(1-e_E^2\sin^2\varphi\bigr)^{3/2}}.
+\label{eq:ddm-rm}
+\end{align}
+The ECEF position of a node is
+\begin{equation}
+\mathbf{x}(\varphi,\lambda)
+=
+\begin{bmatrix}
+R_N\cos\varphi\cos\lambda \\
+R_N\cos\varphi\sin\lambda \\
+R_N(1-e_E^2)\sin\varphi
+\end{bmatrix}.
+\label{eq:ddm-ecef}
+\end{equation}
+Here $e_E^2$ belongs to the reference ellipsoid, and it is distinct from an orbital eccentricity. In the tangent-plane model of Section~\ref{sec:sigddgi}, $R_N$ is the radius of curvature eastward and $R_M$ is the radius of curvature northward. That model expands $P-P(\mathbf{x}_s)$ as a quadratic on the plane tangent at $\mathbf{x}_s$, and the resulting ellipse is what the score uses to count resolvable pairs. The curves on the map remain the sampled level sets of $\tau_{\ell}$ and $\Delta f$ on $\mathcal{E}$.
+
+\section{Deputy Delay Gradient along the Iso-Doppler Direction}
+\label{sec:ddgi}
+
+The Introduction showed why one receiver cannot assign scattered power to a unique surface point. In the bistatic geometry the locus of constant path length is an ellipsoid with foci at the transmitter and the receiver, so its intersection with the surface is a closed, nearly elliptical iso-delay ring~\cite{ZavorotnyVoronovich2000,HajjZuffada2003}. An iso-Doppler line crosses that ring twice, and the two crossings fall in one delay--Doppler cell~\cite{ZavorotnyVoronovich2000,ClariziaRuf2016}. A deputy resolves the pair when those two points fall at least one bin apart in its own delay or its own Doppler. What follows is a geometric predictor of that split, evaluated from positions and velocities at the chief specular point. The slope \(s\), its signal-portable form \(\sigma\), and the resolvable fraction \(R(\sigma)\) are derived here from that geometry. They do not require the delay--Doppler map of Section~\ref{sec:ddm-contours}.
+
+\subsection{Advantage of delay over Doppler}
+\label{sec:ddgi-why}
+
+At a surface point the transmitter's contribution to the bistatic Doppler is common to both receivers and cancels in the difference, leaving just the receivers' relative velocities~\cite{ZavorotnyVoronovich2000}. The Doppler separation of two surface points grows with their separation and with the receiver speed, and it falls with the carrier wavelength and the range~\cite{HajjZuffada2003}. With a relative distance short compared with the range from the receiver to the specular point, the chief and deputy Doppler gradients are nearly parallel. Across the chord of length $w$ between the two ambiguous points, the deputy Doppler difference is then of order
+\begin{equation}
+\lvert\Delta f\rvert
+\sim\frac{w}{\lambda_c\rho}\left(\frac{b_{\mathrm{rel}}\,v}{\rho}+\lvert\Delta\mathbf{v}\rvert\right),
+\label{eq:ddgi-doppler}
+\end{equation}
+where $b_{\mathrm{rel}}$ is the chief--deputy distance, $\rho$ the receiver range, $v$ the receiver speed, and $\Delta\mathbf{v}$ the relative velocity. In the regime $b_{\mathrm{rel}}\ll\rho$ this difference stays well below one Doppler bin, the resulting iso-Doppler lines will be nearly parallel, making it highly unlikely for an ambiguous pair to fall into different Doppler bins when observed by the deputy.
+
+Both members of a pair lie on one chief iso-delay ring and one chief iso-Doppler line, so the chord between them points along the iso-Doppler direction $\hat{\mathbf{e}}$~\cite{HajjZuffada2003,ClariziaRuf2016}. The chief delay and the chief Doppler are the same at both ends. The deputy path changes along that chord at the rate $\hat{\mathbf{e}}\cdot\nabla_T P_d$. If that component vanishes, the deputy delay is flat along the pair and the ambiguity remains. If it is large enough that the path difference across the chord exceeds one delay bin, the pair is resolved. Figures~\ref{fig:ddgi-unres} and~\ref{fig:ddgi-res} are the two geometries: a deputy specular point offset along the Doppler gradient leaves the pairs unresolved, and a displacement along the iso-Doppler lines separates them.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{ddgi_unresolvable.png}
+\caption{Unresolved geometry. The deputy specular point lies along the chief Doppler gradient, so the deputy delay is nearly constant along each iso-Doppler chord.}
+\label{fig:ddgi-unres}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{ddgi_resolvable.png}
+\caption{Resolved geometry. The deputy specular point lies along the chief iso-Doppler lines, so the deputy delay changes from one end of each chord to the other.}
+\label{fig:ddgi-res}
+\end{figure}
+
+\subsection{Deputy Delay Gradient along the Iso-Doppler (DDGI)}
+\label{sec:ddgi-def}
+
+Let $\mathbf{r}_t$, $\mathbf{r}_c$, and $\mathbf{r}_d$ be the transmitter, chief, and deputy positions, with Earth-relative velocities $\mathbf{v}_t$, $\mathbf{v}_c$, and $\mathbf{v}_d$. Let $\mathbf{x}_s$ be the chief specular point from Section~\ref{sec:specular}, $\hat{\mathbf{n}}$ the outward unit normal, and $\mathsf{P}_T=\mathsf{I}-\hat{\mathbf{n}}\hat{\mathbf{n}}^{\mathsf T}$ the tangent-plane projector. Write $\hat{\mathbf{u}}_r(\mathbf{x})=(\mathbf{x}-\mathbf{r})/\lVert\mathbf{x}-\mathbf{r}\rVert$ for the unit look from a body at $\mathbf{r}$ toward $\mathbf{x}$. Figure~\ref{fig:ddgi-vectors} draws these vectors. The looks \(\hat{\mathbf{u}}_t\), \(\hat{\mathbf{u}}_c\), and \(\hat{\mathbf{u}}_d\) leave the surface. The Doppler gradient \(\hat{\mathbf{g}}\) and the iso-Doppler direction \(\hat{\mathbf{e}}\) lie in the tangent plane, because \(\hat{\mathbf{e}}=\hat{\mathbf{n}}\times\hat{\mathbf{g}}\) and \(\hat{\mathbf{g}}\) has already been projected by \(\mathsf{P}_T\).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=stealth, font=\small, scale=1.05]
+    \draw[thick, fill=black!4] (-3.3,-1.15) -- (3.4,-1.15) -- (4.3,0.55) -- (-2.4,0.55) -- cycle;
+    \coordinate (S) at (0.15,-0.05);
+    \fill (S) circle (1.5pt) node[ left] {$\mathbf{x}_s$};
+    \draw[very thick] (S) -- ++(0,2.05) node[above] {$\hat{\mathbf{n}}$};
+    \draw[very thick, red!70!black] (S) -- ++(2.35,0.0) node[right] {$\hat{\mathbf{e}}$};
+    \draw[very thick, blue!70!black] (S) -- ++(-1.0,-1.0) node[above left] {$\hat{\mathbf{g}}$};
+    % Unit looks at equal incidence, 38 deg off the normal. The deputy look sits beside the chief look.
+    \draw[thick] (S) -- ++(-1.48,1.89) node[above left] {$\hat{\mathbf{u}}_t$};
+    \draw[thick] (S) -- ++(1.48,1.89) node[above right] {$\hat{\mathbf{u}}_c$};
+    \draw[thick, dashed] (S) -- ++(1.78,1.72) node[right] {$\hat{\mathbf{u}}_d$};
+    \draw (S) ++(90:0.55) arc[start angle=90, end angle=52, radius=0.55];
+    \draw (S) ++(90:0.55) arc[start angle=90, end angle=128, radius=0.55];
+    \node[font=\scriptsize, anchor=north] at (1.7,-1.05) {tangent plane};
+\end{tikzpicture}
+\caption{Vectors at the chief specular point. The shaded plane is tangent to the Earth at \(\mathbf{x}_s\). The surface normal \(\hat{\mathbf{n}}\) leaves that plane. The unit looks point from \(\mathbf{x}_s\) toward the transmitter, the chief, and the deputy. The arcs are the incidence angles of the transmitter and chief looks, and the two angles are equal. The deputy look lies beside the chief look. The tangential Doppler gradient \(\hat{\mathbf{g}}\) and the iso-Doppler direction \(\hat{\mathbf{e}}=\hat{\mathbf{n}}\times\hat{\mathbf{g}}\) both lie in the tangent plane.}
+\label{fig:ddgi-vectors}
+\end{figure}
+
+Figure~\ref{fig:bistatic-positions} draws the transmitter, the chief, and the deputy from the center of the Earth. The looks in Figure~\ref{fig:ddgi-vectors} are the directions of those same position differences at the surface.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=stealth, font=\small, line cap=round]
+    \def\R{1.55}
+    \coordinate (O) at (0,0);
+    \coordinate (S) at (0,\R);
+    \coordinate (C) at (1.537,3.395);
+    \coordinate (D) at (1.668,3.122);
+    \coordinate (T) at (-3.178,5.618);
+    \draw[thick, fill=black!3] (O) circle (\R);
+    \fill (O) circle (0.7pt);
+    % Looks from the specular point. Transmitter and chief each make a 38 deg angle with the normal.
+    \draw[very thick] (S) -- (0,3.05);
+    \node[anchor=south, inner sep=1pt] at (0,3.08) {$\hat{\mathbf{n}}$};
+    \draw[->] (O) -- (T);
+    \draw[->] (O) -- (C);
+    \draw[->] (O) -- (D);
+    \draw[->] (O) -- (S);
+    \fill (T) circle (1.35pt) node[above left=2pt] {transmitter};
+    \fill (C) circle (1.35pt) node[above left=2pt] {chief};
+    \fill (D) circle (1.35pt);
+    \node[anchor=west] at (1.368, 2.622) {deputy};
+    \node[anchor=east] at (0.1,\R/2+0.1) {$\mathbf{x}_s$};
+
+    \node[anchor=south east, inner sep=2pt] at (-2.10,3.05) {$\mathbf{r}_t$};
+    \node[anchor=east, inner sep=2pt] at (0.80,1.95) {$\mathbf{r}_c$};
+    \node[anchor=west, inner sep=2pt] at (1.00,1.7) {$\mathbf{r}_d$};
+    \draw[->, dashed] (T) -- ++(0.34,0.19) node[above right=0pt] {$\mathbf{v}_t$};
+    \draw[->, dashed] (C) -- ++(0.28,-0.08) node[right=0pt] {$\mathbf{v}_c$};
+    \draw[->, dashed] (D) -- ++(0.34,-0.09) node[right=0pt] {$\mathbf{v}_d$};
+\end{tikzpicture}
+\caption{Positions used for the bistatic path. \(\mathbf{x}_s\) on the surface is the chief specular point. The subscripts $t$, $c$, and $d$ denote the quantity belongs to the transmitter, chief, and deputy respectively. Dashed arrows are Earth-relative velocities.}
+\label{fig:bistatic-positions}
+\end{figure}
+
+The bistatic paths are the path of \eqref{eq:ddm-path} written for each receiver~\cite{ZavorotnyVoronovich2000}. The derivative of each leg can be found by holding the satellite fixed at $\mathbf{r}$ and differentiating with respect to $\mathbf{x}$.
+\begin{equation}
+P_c(\mathbf{x})=\lVert\mathbf{x}-\mathbf{r}_t\rVert+\lVert\mathbf{x}-\mathbf{r}_c\rVert,
+\qquad
+P_d(\mathbf{x})=\lVert\mathbf{x}-\mathbf{r}_t\rVert+\lVert\mathbf{x}-\mathbf{r}_d\rVert.
+\label{eq:ddgi-paths}
+\end{equation}
+\begin{equation}
+    \rho(\mathbf{x}) = \lVert \mathbf{x}-\mathbf{r} \rVert=\left[ \left(\mathbf{x}-\mathbf{r}\right)\cdot \left(\mathbf{x}-\mathbf{r}\right)\right]^{1/2}
+    \label{eq:leg-range}
+\end{equation}
+\begin{equation}
+    \frac{\partial\rho}{\partial{x_i}} = \frac{1}{2}\left[\lVert\mathbf{x}-\mathbf{r}\rVert^2 \right]^{-1/2}\cdot2(x_i-r_i)=\frac{x_i-r_i}{\lVert \mathbf{x}-\mathbf{r}\rVert} 
+    \label{eq:leg-component-deriv}
+\end{equation}
+
+Recombining components into vector form:
+\begin{equation}
+    \nabla\lVert\mathbf{x}-\mathbf{r}\rVert = \nabla\rho(\mathbf{x})=\begin{bmatrix}
+        \frac{\partial\rho}{\partial{x_1}} \\
+        \frac{\partial\rho}{\partial{x_2}} \\
+        \frac{\partial\rho}{\partial{x_3}} \\
+    \end{bmatrix} = \frac{1}{\lVert\mathbf{x}-\mathbf{r}\rVert}\begin{bmatrix}
+        x_1-r_1 \\ x_2-r_2 \\ x_3-r_3 \\
+    \end{bmatrix} = \frac{\mathbf{x}-\mathbf{r}}{\lVert{\mathbf{x}-\mathbf{r}}\rVert} = \hat{\mathbf{u}}_r
+    \label{eq:range-derivative}
+\end{equation}
+
+Because differentiating a range gives the look,  $\nabla\lVert\mathbf{x}-\mathbf{r}\rVert=\hat{\mathbf{u}}_r$ from \ref{eq:range-derivative}, $\nabla P_c=\hat{\mathbf{u}}_t+\hat{\mathbf{u}}_c$ and $\nabla P_d=\hat{\mathbf{u}}_t+\hat{\mathbf{u}}_d$. The specular point is the surface minimum of this path, so the tangential gradient vanishes there~\cite{ZavorotnyVoronovich2000,HajjZuffada2003}. That is the condition already used in Section~\ref{sec:specular},
+\begin{equation}
+\nabla_T P_c(\mathbf{x}_s)
+=\mathsf{P}_T\bigl[\hat{\mathbf{u}}_t(\mathbf{x}_s)+\hat{\mathbf{u}}_c(\mathbf{x}_s)\bigr]
+=\mathbf{0}.
+\label{eq:ddgi-specular}
+\end{equation}
+The deputy path relative to the chief is the range difference $\mathcal{D}=P_d-P_c=\lVert\mathbf{x}-\mathbf{r}_d\rVert-\lVert\mathbf{x}-\mathbf{r}_c\rVert$, in which the transmitter cancels exactly. At $\mathbf{x}_s$, \eqref{eq:ddgi-specular} removes the chief's tangential gradient as well, and the deputy's tangential delay gradient collapses to the look difference:
+\begin{equation}
+\nabla_T P_d(\mathbf{x}_s)
+=\mathsf{P}_T\bigl[\hat{\mathbf{u}}_d-\hat{\mathbf{u}}_c\bigr]
+=\nabla_T\mathcal{D}(\mathbf{x}_s).
+\label{eq:ddgi-grad}
+\end{equation}
+This vector points normal to the deputy iso-delay contours, which will be nearly in-line with the deputy specular point but only be perfectly aligned if the iso-delay contours are circular. In most cases, the iso-delay contours are approximately elliptical, so it will not point exactly away from the specular point, but that direction can serve as a decent visual approximation as an aid to understanding.
+
+Near $\mathbf{x}_s$ the chief Doppler is linear, $f_c(\mathbf{x})\approx f_c(\mathbf{x}_s)+\mathbf{g}\cdot(\mathbf{x}-\mathbf{x}_s)$, with $\mathbf{g}=\nabla_T f_c(\mathbf{x}_s)$. The Doppler is the rate of change of the bistatic path divided by the carrier wavelength~\cite{ZavorotnyVoronovich2000}. Because the surface is fixed in the Earth frame and $d\lVert\mathbf{x}-\mathbf{r}\rVert/dt=-\hat{\mathbf{u}}_r\cdot\mathbf{v}$,
+\begin{equation}
+f_c=\frac1{\lambda_c}\bigl(\hat{\mathbf{u}}_t\cdot\mathbf{v}_t+\hat{\mathbf{u}}_c\cdot\mathbf{v}_c\bigr)
+\label{eq:ddgi-fc}
+\end{equation}
+which is \eqref{eq:ddm-doppler} for the chief. The vector $\mathbf{g}$ is the gradient of this scalar along the surface. The satellite positions and velocities stay fixed, and the derivative is taken with respect to the surface point.
+
+One leg of \eqref{eq:ddgi-fc} is the scalar $\hat{\mathbf{u}}_r\cdot\mathbf{v}$. With $\rho=\lVert\mathbf{x}-\mathbf{r}\rVert$ and $\hat{\mathbf{u}}_r=(\mathbf{x}-\mathbf{r})/\rho$,
+\begin{equation}
+\hat{\mathbf{u}}_r\cdot\mathbf{v}
+=
+\frac{(\mathbf{x}-\mathbf{r})\cdot\mathbf{v}}{\rho}.
+\label{eq:ddgi-leg}
+\end{equation}
+The numerator $(\mathbf{x}-\mathbf{r})\cdot\mathbf{v}$ has gradient $\mathbf{v}$. The denominator has gradient $\nabla\rho=\hat{\mathbf{u}}_r$, from \eqref{eq:range-derivative}. The quotient rule therefore gives
+\begin{equation}
+\nabla(\hat{\mathbf{u}}_r\cdot\mathbf{v})
+=
+\frac{\rho\,\mathbf{v}-\bigl[(\mathbf{x}-\mathbf{r})\cdot\mathbf{v}\bigr]\hat{\mathbf{u}}_r}{\rho^2}.
+\label{eq:ddgi-quotient}
+\end{equation}
+The identity $(\mathbf{x}-\mathbf{r})\cdot\mathbf{v}=\rho\,(\hat{\mathbf{u}}_r\cdot\mathbf{v})$ reduces the numerator to $\rho\bigl[\mathbf{v}-(\hat{\mathbf{u}}_r\cdot\mathbf{v})\hat{\mathbf{u}}_r\bigr]$, and \eqref{eq:ddgi-quotient} becomes
+\begin{equation}
+\nabla(\hat{\mathbf{u}}_r\cdot\mathbf{v})
+=
+\frac{\mathbf{v}-(\hat{\mathbf{u}}_r\cdot\mathbf{v})\hat{\mathbf{u}}_r}{\rho}
+=
+\frac{(\mathsf{I}-\hat{\mathbf{u}}_r\hat{\mathbf{u}}_r^{\mathsf T})\,\mathbf{v}}{\rho}.
+\label{eq:ddgi-leg-grad}
+\end{equation}
+The factor $\mathsf{I}-\hat{\mathbf{u}}_r\hat{\mathbf{u}}_r^{\mathsf T}$ removes the part of $\mathbf{v}$ parallel to the look, so the numerator is the velocity perpendicular to the line of sight. Division by the range converts that perpendicular speed into the change in closing speed per meter of displacement of the surface point.
+
+Both legs of \eqref{eq:ddgi-fc} differentiate in the same way, so the gradient in the surrounding space is
+\begin{equation}
+\nabla f_c
+=
+\frac1{\lambda_c}
+\left(
+\frac{(\mathsf{I}-\hat{\mathbf{u}}_t\hat{\mathbf{u}}_t^{\mathsf T})\,\mathbf{v}_t}{\rho_t}
++
+\frac{(\mathsf{I}-\hat{\mathbf{u}}_c\hat{\mathbf{u}}_c^{\mathsf T})\,\mathbf{v}_c}{\rho_c}
+\right).
+\label{eq:ddgi-grad-free}
+\end{equation}
+A displacement that remains on the Earth is tangent. For any tangent vector $\mathbf{t}_T$, the directional derivative is $\nabla f_c\cdot\mathbf{t}_T=(\mathsf{P}_T\nabla f_c)\cdot\mathbf{t}_T$, because $\mathbf{t}_T=\mathsf{P}_T\mathbf{t}_T$. The tangential gradient at the specular point is therefore $\mathbf{g}=\nabla_T f_c(\mathbf{x}_s)=\mathsf{P}_T\nabla f_c(\mathbf{x}_s)$, which is \eqref{eq:ddgi-grad-free} with the tangent-plane projector applied and with the looks and ranges evaluated at $\mathbf{x}_s$:
+\begin{equation}
+\mathbf{g}=\frac1{\lambda_c}\,\mathsf{P}_T\!\left[
+\frac{(\mathsf{I}-\hat{\mathbf{u}}_t\hat{\mathbf{u}}_t^{\mathsf T})\,\mathbf{v}_t}{\rho_t}
++\frac{(\mathsf{I}-\hat{\mathbf{u}}_c\hat{\mathbf{u}}_c^{\mathsf T})\,\mathbf{v}_c}{\rho_c}\right],
+\label{eq:ddgi-g}
+\end{equation}
+where $\rho_t=\lVert\mathbf{x}_s-\mathbf{r}_t\rVert$ and $\rho_c=\lVert\mathbf{x}_s-\mathbf{r}_c\rVert$. Each term is that body's velocity perpendicular to its line of sight, divided by its range, which is the local form of the two-point Doppler separation in~\cite{HajjZuffada2003}. When the transmitter is much farther than the receiver, the receiver term dominates; when the ranges are comparable, as for a LEO illuminator, both terms matter and can partly cancel. Let $\hat{\mathbf{g}}=\mathbf{g}/\lVert\mathbf{g}\rVert$. Iso-Doppler lines are the level sets of $f_c$, so they run perpendicular to $\hat{\mathbf{g}}$~\cite{HajjZuffada2003},
+\begin{equation}
+\hat{\mathbf{e}}=\hat{\mathbf{n}}\times\hat{\mathbf{g}}.
+\label{eq:ddgi-e}
+\end{equation}
+
+Because $\hat{\mathbf{e}}$ is the cross product of the outward surface normal $\hat{\mathbf{n}}$ with $\hat{\mathbf{g}}$, it lies in the tangent plane of the Earth at $\mathbf{x}_s$. The two members of a pair are separated along that same direction, so the chord between them is a displacement along the surface, with no component off the Earth. The directional derivative of the deputy path along that chord is therefore the deputy delay gradient along the iso-Doppler direction (DDGI), denoted as $s$. The definition uses the absolute value, so the sign of $\hat{\mathbf{e}}$ resulting from \eqref{eq:ddgi-e} is inconsequential.
+\begin{equation}
+\boxed{\;
+s\equiv\bigl\lvert\hat{\mathbf{e}}\cdot\nabla_T P_d(\mathbf{x}_s)\bigr\rvert
+=\bigl\lvert\hat{\mathbf{e}}\cdot\bigl(\hat{\mathbf{u}}_d(\mathbf{x}_s)-\hat{\mathbf{u}}_c(\mathbf{x}_s)\bigr)\bigr\rvert
+\;}
+\label{eq:ddgi}
+\end{equation}
+Following this definition, $s$ is dimensionless: meters of deputy path per meter of surface along $\hat{\mathbf{e}}$. The look difference varies on the scale of the receiver range \(\rho\), while a pair has length \(w\ll\rho\). Moving the evaluation from \(\mathbf{x}_s\) out along the chord therefore changes \(s\) by a fraction of order \(w/\rho\). For a chord of a few tens of kilometers and a range of several hundred kilometers that fraction is a few percent, and a few percent of one delay bin is a few meters of path on the GPS layout. The comparison in Figure~\ref{fig:sigddgi-R} is the check that this local value of \(s\) still predicts the fraction of pairs that fall in different delay cells.
+
+\subsection{Signal-Portable DDGI}
+\label{sec:sigddgi}
+
+A fixed threshold on $s$ does not carry from one signal to another. Two surface points that differ in bistatic path by $\Delta P$ differ in delay by $\Delta t=\Delta P/c$. A matched filter against a waveform of bandwidth $B$ has an autocorrelation main lobe of width $1/B$, so delays closer than that cannot be separated. For a ranging code that width is one chip: one period of the pseudorandom sequence, the delay unit of a spread-spectrum navigation signal. For a downlink with no such code, the same role is played by one resolution cell of the occupied bandwidth. The corresponding path is
+\begin{equation}
+\ell=\frac{c}{B}.
+\label{eq:chip-path}
+\end{equation}
+For a ranging code the chip rate is that bandwidth: the first spectral null sits at $B$, and one chip of path is $c/B$. For a downlink with no spreading code, $B$ is the occupied bandwidth of the emission. The quantity being resolved is the full transmitter--surface--receiver path, so one chip of that path is $c/B$ in either case. Table~\ref{tab:tx-signals} records this bandwidth for each catalog.
+
+A delay--Doppler map samples that resolution cell. One delay bin is a chosen fraction $\alpha_\tau$ of the chip,
+\begin{equation}
+\delta_\tau=\alpha_\tau\ell=\alpha_\tau\frac{c}{B}.
+\label{eq:delay-bin}
+\end{equation}
+The fraction $\alpha_\tau$ is chosen for the map being scored. The maps in this work use a quarter chip, $\alpha_\tau=1/4$, for every fleet. Let $w$ be the surface length of the chord between the two members of an ambiguous pair. The deputy path changes by $ws$ along that chord, and the pair is resolved in delay when the change reaches one delay bin,
+\begin{equation}
+ws\ge\delta_\tau.
+\label{eq:delay-resolve}
+\end{equation}
+Table~\ref{tab:delay-bins} converts the bandwidth of each fleet in Table~\ref{tab:tx-signals} into that bin. The path split $ws$ is a length in meters, while the length it must reach runs from $0.312~\mathrm{m}$ for Starlink to $7.49~\mathrm{km}$ for ORBCOMM.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Chip and delay bin for each transmitter fleet. The chip is $\ell=c/B$ from the bandwidth in Table~\ref{tab:tx-signals}. }
+    \label{tab:delay-bins}
+    \begin{tabular}{@{}llrr@{}}
+        \toprule
+        Constellation & Bandwidth & \multicolumn{1}{c}{Chip} \\
+        \midrule
+        GPS      & 1.023 Mcps & 293 m     \\
+        GLONASS  & 0.511 Mcps & 587 m     \\
+        Galileo  & 1.023 Mcps & 293 m     \\
+        BeiDou   & 2.046 Mcps & 147 m     \\
+        MUOS     & 3.84 Mcps  & 78.1 m    \\
+        ORBCOMM  & 10 kHz     & 30.0 km   \\
+        Iridium  & 35 kHz     & 8.57 km   \\
+        Starlink & 240 MHz    & 1.25 m    \\
+        Xona     & 1.023 Mcps & 293 m     \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+Hajj and Zuffada intersect the constant-path ellipsoid with the plane tangent at the specular point and obtain an iso-delay ellipse whose axes grow as the square root of the excess path~\cite{HajjZuffada2003}. Above $10^\circ$ elevation they find that the Earth's curvature changes the semi-major axis by less than two percent, and the footprint axes they publish omit that correction. The chord width below depends on the curvature, so the expansion here keeps it. In tangent coordinates $(\chi,y)$ along $(\hat{\mathbf{g}},\hat{\mathbf{e}})$, the excess path is the quadratic
+\begin{equation}
+P_c-P_c(\mathbf{x}_s)\approx\tfrac12\bigl(h_g\chi^2+2h_{ge}\chi y+h_e y^2\bigr).
+\label{eq:ddgi-quad}
+\end{equation}
+The coefficients are the entries of the Hessian of the excess path,
+\begin{equation}
+\mathsf{H}
+=
+\begin{bmatrix}
+h_g & h_{ge} \\
+h_{ge} & h_e
+\end{bmatrix},
+\label{eq:ddgi-H}
+\end{equation}
+so $\det\mathsf{H}=h_g h_e-h_{ge}^2$. On the iso-Doppler cut $\chi=0$ the cross term drops out, and the excess path is the parabola $\tfrac12 h_e y^2$. The coefficient $h_e$ is the second derivative of the chief path along $\hat{\mathbf{e}}$. The rings that define the pairs sit at fixed chip counts of the signal being scored, so their width on this parabola scales as $\sqrt{\ell}$ while the bin scales as $\ell$. The $s$ required for a given resolvable fraction therefore scales as $\sqrt{\delta_\tau h_e}$, and it also moves when the transmitter range changes that curvature. The looks and the ranges below are evaluated at $\mathbf{x}_s$. A displacement on the Earth has a part that stays in the tangent plane and a drop below that plane, and the two parts contribute separately through order $y^2$.
+
+Consider one leg, with the satellite held fixed, and move the surface point a distance $y$ along $\hat{\mathbf{e}}$ in the tangent plane. The path records the range to the displaced point,
+\begin{equation}
+\rho(y)=\lVert(\mathbf{x}_s-\mathbf{r})+y\hat{\mathbf{e}}\rVert,
+\label{eq:ddgi-range-def}
+\end{equation}
+and $h_e$ is built from the second derivative of this range. The square of the distance expands by the dot product. With $\rho=\lVert\mathbf{x}_s-\mathbf{r}\rVert$ and $\hat{\mathbf{u}}_r=(\mathbf{x}_s-\mathbf{r})/\rho$,
+\begin{equation}
+\rho(y)^2
+=
+\rho^2+2\rho y\,(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})+y^2.
+\label{eq:ddgi-leg-square}
+\end{equation}
+The range in \eqref{eq:ddgi-range-def} is the positive square root of \eqref{eq:ddgi-leg-square}. Dividing the right-hand side by $\rho^2$ writes that square as $\rho^2$ times a dimensionless factor,
+\begin{equation}
+\rho(y)^2
+=
+\rho^2(1+\epsilon),
+\qquad
+\epsilon
+=
+\frac{2y}{\rho}(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})+\frac{y^2}{\rho^2}.
+\label{eq:ddgi-eps}
+\end{equation}
+Taking the positive square root of both sides produces
+\begin{equation}
+\rho(y)=\rho\sqrt{1+\epsilon}.
+\label{eq:ddgi-range-root}
+\end{equation}
+The radical is this square root. The quantity $\epsilon$ is the excess of the squared distance over $\rho^2$, divided by $\rho^2$, so it vanishes with $y$ and the undisturbed range $\rho(0)=\rho$ is recovered at $y=0$. The coefficient of $\tfrac12 y^2$ in $\rho(y)$ is the contribution of this leg to $h_e$. Reading that coefficient from \eqref{eq:ddgi-range-root} requires the powers of $\epsilon$. For $|\epsilon|<1$, the regime $y\ll\rho$ of a chord short compared with the range, the binomial series with exponent $1/2$ expands the square root as powers of $\epsilon$~\cite{NISTDLMF},
+\begin{equation}
+\sqrt{1+\epsilon}
+=
+1+\frac{\epsilon}{2}-\frac{\epsilon^2}{8},
+\label{eq:ddgi-binomial}
+\end{equation}
+through order $\epsilon^2$. The term in $\epsilon^2$ still contributes at order $y^2$, because $\epsilon$ begins with a term linear in $y$. Higher powers of $\epsilon$ begin at order $y^3$. The part of $\epsilon^2$ that survives at order $y^2$ is
+\begin{equation}
+\epsilon^2
+=
+4\Bigl(\frac{y}{\rho}\Bigr)^2(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})^2.
+\label{eq:ddgi-eps-sq}
+\end{equation}
+Substituting \eqref{eq:ddgi-eps} and \eqref{eq:ddgi-eps-sq} into \eqref{eq:ddgi-binomial}, and multiplying back through by $\rho$, leaves
+\begin{equation}
+\rho(y)
+=
+\rho+y\,(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})
++\frac{y^2}{2\rho}\bigl[1-(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})^2\bigr].
+\label{eq:ddgi-sagitta}
+\end{equation}
+The term linear in $y$ is the directional derivative $\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}}$ from \eqref{eq:range-derivative}. The quadratic term is the sagitta of the leg: the part of the step perpendicular to the look closes a right triangle of adjacent side $\rho$, and the extra length of the hypotenuse is $y_\perp^2/(2\rho)$. The coefficient of $\tfrac12 y^2$ is the second derivative of this leg along $\hat{\mathbf{e}}$,
+\begin{equation}
+\frac{d^2\rho}{dy^2}
+=
+\frac{1-(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})^2}{\rho}.
+\label{eq:ddgi-leg-second}
+\end{equation}
+The factor $1-(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})^2$ is the squared sine of the angle between the look and $\hat{\mathbf{e}}$.
+
+The chief path is the sum of the transmitter leg and the chief leg. At $\mathbf{x}_s$ the tangential gradient vanishes by \eqref{eq:ddgi-specular}~\cite{ZavorotnyVoronovich2000,HajjZuffada2003}, so
+\begin{equation}
+(\hat{\mathbf{u}}_t+\hat{\mathbf{u}}_c)\cdot\hat{\mathbf{e}}=0.
+\label{eq:ddgi-linear-cancel}
+\end{equation}
+The two linear terms cancel, and the excess on the flat plane starts at second order. Adding \eqref{eq:ddgi-leg-second} for the transmitter and for the chief gives their contribution to $h_e$,
+\begin{equation}
+\frac{1-(\hat{\mathbf{u}}_t\cdot\hat{\mathbf{e}})^2}{\rho_t}
++
+\frac{1-(\hat{\mathbf{u}}_c\cdot\hat{\mathbf{e}})^2}{\rho_c}.
+\label{eq:ddgi-he-sat}
+\end{equation}
+
+The ellipsoid falls below the tangent plane. The normal section in the direction $\hat{\mathbf{e}}$ has radius of curvature $1/k_e$, so a step $y$ along that section leaves the surface a distance $\tfrac12 k_e y^2$ below the plane, measured along $-\hat{\mathbf{n}}$. Euler's formula writes $k_e$ from the principal radii \eqref{eq:ddm-rn} and \eqref{eq:ddm-rm}, with azimuth measured from north~\cite{TorgeMuller2012}. With $\hat{\mathbf{E}}$ east and $\hat{\mathbf{N}}$ north,
+\begin{align}
+k_e
+&=
+\frac{(\hat{\mathbf{e}}\cdot\hat{\mathbf{E}})^2}{R_N}
++
+\frac{(\hat{\mathbf{e}}\cdot\hat{\mathbf{N}})^2}{R_M},
+\label{eq:ddgi-ke}\\
+k_g
+&=
+\frac{(\hat{\mathbf{g}}\cdot\hat{\mathbf{E}})^2}{R_N}
++
+\frac{(\hat{\mathbf{g}}\cdot\hat{\mathbf{N}})^2}{R_M},
+\label{eq:ddgi-kg}\\
+k_{ge}
+&=
+\frac{(\hat{\mathbf{e}}\cdot\hat{\mathbf{E}})(\hat{\mathbf{g}}\cdot\hat{\mathbf{E}})}{R_N}
++
+\frac{(\hat{\mathbf{e}}\cdot\hat{\mathbf{N}})(\hat{\mathbf{g}}\cdot\hat{\mathbf{N}})}{R_M}.
+\label{eq:ddgi-kge}
+\end{align}
+Along east, $k_e=1/R_N$. Along north, $k_e=1/R_M$. The same formula with $\hat{\mathbf{g}}$, and the product of the two directions, supplies $k_g$ and $k_{ge}$.
+
+The drop is already quadratic in $y$, so the change it produces at this order is the first derivative of each range along the normal. A second derivative acting on both the tangent step and the drop begins at order $y^3$. At the specular point the two looks make equal angles with the outward normal~\cite{ZavorotnyVoronovich2000}, so $\hat{\mathbf{u}}_t\cdot\hat{\mathbf{n}}=\hat{\mathbf{u}}_c\cdot\hat{\mathbf{n}}=-\cos\theta_i$. Displacing the surface point by $\tfrac12 k_e y^2$ along $-\hat{\mathbf{n}}$ therefore lengthens one leg by $\cos\theta_i$ times the gap,
+\begin{equation}
+\Delta\rho
+=
+\hat{\mathbf{u}}_r\cdot\bigl(-\tfrac12 k_e y^2\,\hat{\mathbf{n}}\bigr)
+=
+\tfrac12 k_e y^2\cos\theta_i.
+\label{eq:ddgi-drop}
+\end{equation}
+The transmitter leg and the chief leg add $\cos\theta_i\,k_e y^2$. The parabola writes that excess as $\tfrac12 h_e y^2$, so the Earth piece of $h_e$ is $2k_e\cos\theta_i$.
+
+The second derivative along $\hat{\mathbf{e}}$ is \eqref{eq:ddgi-he-sat} plus this Earth piece,
+\begin{equation}
+h_e
+=
+\frac{1-(\hat{\mathbf{u}}_t\cdot\hat{\mathbf{e}})^2}{\rho_t}
++
+\frac{1-(\hat{\mathbf{u}}_c\cdot\hat{\mathbf{e}})^2}{\rho_c}
++
+2k_e\cos\theta_i.
+\label{eq:ddgi-he}
+\end{equation}
+The first term is the transmitter, the second is the chief, and the third is the Earth. The Hessian belongs to the chief path, so its looks are the transmitter and the chief. A larger $h_e$ is a tighter bowl: the same excess path is reached closer to $\mathbf{x}_s$.
+
+The entries $h_g$ and $h_{ge}$ enter the chord through $\det\mathsf{H}$. Repeating the expansion for a displacement $\chi\hat{\mathbf{g}}+y\hat{\mathbf{e}}$, the square of the first-order piece $(\chi\,\hat{\mathbf{u}}_r\cdot\hat{\mathbf{g}}+y\,\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})^2$ contributes the mixed excess $-\chi y(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{g}})(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})/\rho$ on one leg. In \eqref{eq:ddgi-quad} the mixed excess is $h_{ge}\chi y$, so that leg contributes $-(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{g}})(\hat{\mathbf{u}}_r\cdot\hat{\mathbf{e}})/\rho$ to $h_{ge}$. The gap below the plane generalizes to $\tfrac12 q_n$ along $-\hat{\mathbf{n}}$, with $q_n=k_g\chi^2+2k_{ge}\chi y+k_e y^2$, and the two legs add $\cos\theta_i\,q_n$. Matched to the factor $\tfrac12$ in \eqref{eq:ddgi-quad}, the Earth part of each entry carries a factor $2\cos\theta_i$. The remaining entries are
+\begin{align}
+h_g
+&=
+\frac{1-(\hat{\mathbf{u}}_t\cdot\hat{\mathbf{g}})^2}{\rho_t}
++
+\frac{1-(\hat{\mathbf{u}}_c\cdot\hat{\mathbf{g}})^2}{\rho_c}
++
+2k_g\cos\theta_i,
+\label{eq:ddgi-hg}\\
+h_{ge}
+&=
+-\frac{(\hat{\mathbf{u}}_t\cdot\hat{\mathbf{g}})(\hat{\mathbf{u}}_t\cdot\hat{\mathbf{e}})}{\rho_t}
+-
+\frac{(\hat{\mathbf{u}}_c\cdot\hat{\mathbf{g}})(\hat{\mathbf{u}}_c\cdot\hat{\mathbf{e}})}{\rho_c}
++
+2k_{ge}\cos\theta_i.
+\label{eq:ddgi-hge}
+\end{align}
+A nonzero $h_{ge}$ rotates the iso-delay ellipse off the $(\hat{\mathbf{g}},\hat{\mathbf{e}})$ axes. Replacing $\hat{\mathbf{e}}$ and $k_e$ in \eqref{eq:ddgi-he} by another unit tangent and the normal curvature along it gives the curvature in that direction. An iso-Doppler line is constant $\chi$. On the cut $\chi=0$ the parabola reaches excess path $\tau$ where $\tfrac12 h_e(w/2)^2=\tau$, so the chord through the specular Doppler is $w=\sqrt{8\tau/h_e}$. Off that cut the chord follows by solving \eqref{eq:ddgi-quad} at fixed $\chi$,
+\begin{equation}
+w(\chi)=\sqrt{\frac{8\tau}{h_e}}\,\sqrt{1-\frac{\chi^2}{\chi_{\max}^2}},
+\qquad
+\chi_{\max}^2=\frac{2h_e\tau}{\det\mathsf{H}}.
+\label{eq:ddgi-chord}
+\end{equation}
+At $\chi=0$ the width depends only on $h_e$. At another $\chi$, the factor $\chi_{\max}$ brings $\det\mathsf{H}$ in as well. Figure~\ref{fig:ddgi-tangent} draws that quadratic model, and the drawing is the tangent plane at \(\mathbf{x}_s\). The coordinates \((\chi,y)\) are distances along \(\hat{\mathbf{g}}\) and \(\hat{\mathbf{e}}\) in that plane, and the drop below the plane is already inside the curvature terms of \(\mathsf{H}\). With \(h_{ge}\neq 0\) the iso-delay ellipses are rotated relative to \(\hat{\mathbf{e}}\) and \(\hat{\mathbf{g}}\), and an iso-Doppler line remains a line of constant \(\chi\).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\linewidth]{ddgi_tangent_map.png}
+    \caption{Tangent-plane delay--Doppler geometry at the chief specular point. The plane of the figure is the plane tangent to the Earth at \(\mathbf{x}_s\); \(\hat{\mathbf{n}}\) points out of the page. Lengths are in units of $L_e=\sqrt{\delta_\tau/h_e}$. The ellipses drawn are every second delay bin, $k=2,4,\dots,12$, so the curves stay separate. The resolvable fraction counts every bin $k=1,\dots,N_b$ with $N_b=12$. Along $\hat{\mathbf{e}}$, the mark $\delta_\tau$ is one delay bin. An iso-Doppler line has constant $\chi$ and meets one ellipse at the two points of the ambiguous pair, joined by the chord $w$. At $\chi_{\max}$ that line is tangent to the ellipse and the chord shrinks to a point.}
+    \label{fig:ddgi-tangent}
+\end{figure}
+
+Place one ring on each delay bin,
+\begin{equation}
+\tau_k = k\,\delta_\tau, \qquad k=1,\dots,N_b,
+\label{eq:ddgi-bins}
+\end{equation}
+and write $\upsilon=\chi/\chi_{\max}\in(-1,1)$ for where a pair sits across its bin. $N_b$ is the number of delay bins in the window. A quarter-chip bin and a window of three chips give $N_b=12$. These bins are not the overlap contour. Section~\ref{sec:overlap-gate} keeps a chosen maximum excess path for the shared glistening zone, and the chip length of the scored signal stays only inside $\delta_\tau$.
+
+On bin $k$, substituting $\tau_k$ into the chord \eqref{eq:ddgi-chord} gives
+\begin{equation}
+w(\upsilon)
+=
+\sqrt{\frac{8k\,\delta_\tau}{h_e}}\,\sqrt{1-\upsilon^2}.
+\label{eq:ddgi-w-m}
+\end{equation}
+The delay test \eqref{eq:delay-resolve} on that chord is
+\begin{equation}
+s\sqrt{\frac{8k\,\delta_\tau}{h_e}}\,\sqrt{1-\upsilon^2}
+\ge
+\delta_\tau.
+\label{eq:ddgi-test-m}
+\end{equation}
+Dividing through by $\sqrt{\delta_\tau}$ leaves one power of the bin on the right and one under the square root on the left, so the two combine, and $h_e$ leaves the same square root:
+\begin{equation}
+\frac{s}{\sqrt{\delta_\tau\,h_e}}
+\sqrt{8k\,(1-\upsilon^2)}
+\ge
+1.
+\label{eq:ddgi-test-sigma}
+\end{equation}
+The prefactor is the signal-portable DDGI, defined here as
+\begin{equation}
+\boxed{\;
+\sigma\equiv\frac{s}{\sqrt{\delta_\tau\,h_e}}
+\;}
+\label{eq:sigddgi}
+\end{equation}
+The chip length now appears only inside $\delta_\tau$, and the transmitter distance only inside $h_e$. Equivalently, $L_e=\sqrt{\delta_\tau/h_e}$ is the distance from $\mathbf{x}_s$ along $\hat{\mathbf{e}}$ at which the parabola has risen by half a delay bin, $\tfrac12 h_e L_e^2=\delta_\tau/2$, and $\sigma=s\,L_e/\delta_\tau$ is the change in the deputy path across that length, counted in bins. A pair at fractional position $\upsilon$ on bin $k$ therefore resolves when
+\begin{equation}
+\lvert\upsilon\rvert
+\le
+\sqrt{1-\frac{1}{8k\sigma^2}},
+\label{eq:ddgi-u}
+\end{equation}
+and the bin resolves no pairs when $8k\sigma^2<1$.
+
+Iso-Doppler lines are evenly spaced in $\chi$~\cite{HajjZuffada2003}, so on one bin the pairs are spread uniformly through $\upsilon\in(-1,1)$. The Doppler half-width of bin $k$ is $\chi_{\max}\propto\sqrt{\tau_k}$, and $\tau_k\propto k$, so the number of lines that meet the bin is proportional to $\sqrt{k}$. The share of those pairs inside \eqref{eq:ddgi-u} is the length of that $\upsilon$ interval divided by the length of $(-1,1)$. That ratio is the square root in \eqref{eq:ddgi-u}, and it is zero when the radicand is negative. Weighting bin $k$ by $\sqrt{k}$ gives the resolvable fraction
+\begin{equation}
+R(\sigma)=\frac{\displaystyle\sum_{k=1}^{N_b}\sqrt{k}\,
+\sqrt{\max\bigl(0,\,1-1/(8k\sigma^2)\bigr)}}
+{\displaystyle\sum_{k=1}^{N_b}\sqrt{k}}.
+\label{eq:ddgi-R}
+\end{equation}
+There are no fitted parameters. The center of the outer bin is the first pair to resolve, and no pair resolves below $\sigma=1/\sqrt{8N_b}$. For $N_b=12$ that floor is $1/\sqrt{96}\approx 0.102$. A different window needs only a new $N_b$.
+
+The formation cost is the fraction of viable specular points for which $\sigma\ge\sigma_{\min}$ and the overlap condition of Section~\ref{sec:overlap-gate} holds. The threshold $\sigma_{\min}$ is read from $R(\sigma)$ for the layout in use. The condition is the requirement that a resolved pair still lie in the glistening zone the chief is measuring~\cite{ZavorotnyVoronovich2000}. The carrier frequency does not enter $s$ or $\sigma$.
+
+\subsection{Scoring bins}
+\label{sec:scoring-bins}
+
+A reflectometry receiver records path delay and Doppler on a grid. It correlates the incoming signal with a replica at a chosen set of lags and frequency offsets, squares the correlator output, and averages. One cell of that grid holds one power. CYGNSS forms its GPS L1 C/A map with delay lags spaced by a quarter of a chip and with a fixed spacing in Doppler. Two surface points that fall in the same delay cell and the same Doppler cell contribute to the same power, and the receiver has no further sample that says which point scattered. That cell is the scoring bin.
+
+The ambiguous pair is a pair of cells, not a pair of real numbers. One iso-delay ring is the center of a delay bin, and one iso-Doppler line is the center of a Doppler bin. The two intersections of that ring with that line occupy one cell of the chief map. The deputy resolves the pair when the two points occupy different cells of the deputy map. At the receiver separations considered here, the deputy Doppler difference of \eqref{eq:ddgi-doppler} stays below one Doppler bin, so the pair is not split in Doppler. The split the map can record is a split in delay. The pair counts as resolved when the deputy path changes by at least one delay bin across the chord, which is \eqref{eq:delay-resolve}.
+
+SigDDGI puts that test in units of the bin. Dividing by $\delta_\tau=\alpha_\tau c/B$ removes the bandwidth, so one numerical threshold applies to a GPS chip and to a Starlink resolution cell. The resolvable fraction \eqref{eq:ddgi-R} then asks, over the delay bins in the window, what share of the Doppler lines have a chord that clears one delay bin. The sum runs over $k=1,\dots,N_b$ because those are the delay cells inside the three-chip window, and the weight $\sqrt{k}$ is the number of Doppler cells that meet bin $k$. A path difference smaller than one bin leaves the two points in the same cell, and \eqref{eq:ddgi-R} counts that pair as unresolved. The coordinate $\upsilon$ treats the Doppler lines as continuous and evenly spaced; the receiver's Doppler axis is itself a finite set of bins, so lines that fall inside one Doppler bin are given the weight of that bin rather than a separate line.
+
+\subsection{Validation of SigDDGI}
+\label{sec:sigddgi-validation}
+
+Figure~\ref{fig:sigddgi-R} compares \eqref{eq:ddgi-R} with the specular points of one GPS example. Each marker is one specular point. Its coordinate in $\sigma$ is the SigDDGI of that geometry, and its coordinate in $R$ is the fraction of the chief's ambiguous pairs that the deputy resolves there. The line is \eqref{eq:ddgi-R} with one ring on each of the twelve delay bins in three chips. The markers count the pairs on the contours the delay--Doppler map samples, every second bin. They follow the line and sit slightly above it, because that sample leaves out the shorter bins. They stay at zero until the outer bin can resolve, then climb toward one, and the scatter about the line is the finite number of pairs at each specular point. A larger $\sigma$ is a larger share of the ambiguous pairs separated in delay.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{sigddgi_R.png}
+    \caption{Resolvable fraction against SigDDGI for one GPS example. Each marker is one specular point, counted on the delay--Doppler map's sampled contours. The line is $R(\sigma)$ with one ring on each of the twelve delay bins in three chips ($N_b=12$).}
+    \label{fig:sigddgi-R}
+\end{figure}
+\FloatBarrier
+
+\section{Footprint Overlap}
+\label{sec:overlap}
+
+SigDDGI asks whether the deputy can separate an ambiguous pair. The overlap condition asks whether the deputy's glistening zone still covers the surface the chief is measuring~\cite{ZavorotnyVoronovich2000}. A deputy can clear $\sigma_{\min}$ while its specular point has moved off that patch, and the condition leaves that specular point out of the compliant count. A constraint on the maximum distance between the receivers was the first attempt to impose the same condition, but it failed to consistently retain proximity between the chief and deputy specular points. Specular separation follows the look difference at the surface, so a cap on receiver range leaves formations whose specular points have already left the shared zone. Section~\ref{sec:overlap-gate} compares that separation with the radius of a fixed iso-delay ring~\cite{HajjZuffada2003}. The deputy specular point is not computed with the solver of Section~\ref{sec:specular}. It is estimated from the chief specular point by one Newton step on the local quadratic model of the path~\cite{NocedalWright2006,HajjZuffada2003}. The maximum distance constraint is kept in Section~\ref{sec:distance-constraint} as a bound on the region the search covers, which is appropriate because the footprint overlap condition will always require proximity. Therefore, the maximum distance can be imposed to constrain the space while retaining all viable solutions.
+
+At the chief specular point $\mathbf{x}_s$ the tangential gradient of the deputy path is already known from equation~\eqref{eq:ddgi-grad},
+\begin{equation}
+\bm{\gamma}_d
+=
+\nabla_T P_d(\mathbf{x}_s)
+=
+\mathsf{P}_T\bigl[\hat{\mathbf{u}}_d(\mathbf{x}_s)-\hat{\mathbf{u}}_c(\mathbf{x}_s)\bigr].
+\label{eq:overlap-grad}
+\end{equation}
+The quadratic model of equation~\eqref{eq:ddgi-quad} applies to the deputy path along that gradient~\cite{HajjZuffada2003}. When $\bm{\gamma}_d\neq\mathbf{0}$, the unit direction $\hat{\bm{\gamma}}_d=\bm{\gamma}_d/\lVert\bm{\gamma}_d\rVert$ lies in the tangent plane. The normal curvature along it is Euler's formula \eqref{eq:ddgi-ke} in that direction~\cite{TorgeMuller2012}. Let $\varphi_s$ and $\lambda_s$ be the geodetic latitude and longitude of $\mathbf{x}_s$. East and north in the tangent plane are
+\begin{equation}
+\hat{\mathbf{E}}=(-\sin\lambda_s,\,\cos\lambda_s,\,0),
+\qquad
+\hat{\mathbf{N}}=(-\sin\varphi_s\cos\lambda_s,\,-\sin\varphi_s\sin\lambda_s,\,\cos\varphi_s),
+\label{eq:overlap-en}
+\end{equation}
+and $R_N(\varphi_s)$ and $R_M(\varphi_s)$ are \eqref{eq:ddm-rn} and \eqref{eq:ddm-rm}. The normal curvature along the deputy gradient is
+\begin{equation}
+k_\gamma
+=
+\frac{(\hat{\bm{\gamma}}_d\cdot\hat{\mathbf{E}})^2}{R_N}
++
+\frac{(\hat{\bm{\gamma}}_d\cdot\hat{\mathbf{N}})^2}{R_M}.
+\label{eq:overlap-k}
+\end{equation}
+Along east this is $1/R_N$, and along north it is $1/R_M$. Substituting $\hat{\bm{\gamma}}_d$ for $\hat{\mathbf{e}}$ and $k_\gamma$ for $k_e$ in \eqref{eq:ddgi-he} gives the path curvature used in the step,
+\begin{equation}
+h_\gamma
+=
+\frac{1-(\hat{\mathbf{u}}_t\cdot\hat{\bm{\gamma}}_d)^2}{\rho_t}
++
+\frac{1-(\hat{\mathbf{u}}_c\cdot\hat{\bm{\gamma}}_d)^2}{\rho_c}
++
+2k_\gamma\cos\theta_i.
+\label{eq:overlap-h}
+\end{equation}
+The transmitter and chief looks, the ranges, and the incidence angle remain the values at $\mathbf{x}_s$. Along the line $\mathbf{x}_s+\varsigma\hat{\bm{\gamma}}_d$ the tangential derivative of the deputy path is $\lVert\bm{\gamma}_d\rVert+h_\gamma\varsigma$, so the step that zeroes it is
+\begin{equation}
+\mathbf{x}_s^{(d)}
+\approx
+\mathbf{x}_s-\frac{\bm{\gamma}_d}{h_\gamma}.
+\label{eq:deputy-sp}
+\end{equation}
+The distance between the two specular points is therefore $\lVert\bm{\gamma}_d\rVert/h_\gamma$. Equation~\eqref{eq:deputy-sp} is the Newton update for that quadratic model: the displacement that sets the model gradient to zero~\cite{NocedalWright2006}. The model matches the path through second order, so the error in the step is cubic in the displacement. For a displacement of a few tens of kilometers and a receiver range of several hundred kilometers, a third derivative of order \(1/\rho^2\) leaves an error of tens of meters. The overlap condition compares the same displacement with a zone radius of tens of kilometers, so tens of meters do not change the accept-or-reject decision. The looks and the curvature are frozen at $\mathbf{x}_s$, and the gradient $\bm{\gamma}_d$ is itself first order in the look difference $\hat{\mathbf{u}}_d-\hat{\mathbf{u}}_c$, so the estimated specular point is a first-order approximation in that difference. When $\bm{\gamma}_d$ vanishes, the estimate leaves the deputy specular point at $\mathbf{x}_s$.
+
+Figure~\ref{fig:overlap-test} draws the comparison on the tangent plane. The ring is the iso-delay contour of excess path $\tau_{\mathrm{gz}}$, and its radius is $r_{\mathrm{gz}}$. The estimated deputy specular point lies a distance $\lVert\bm{\gamma}_d\rVert/h_\gamma$ from the chief specular point, along $\hat{\bm{\gamma}}_d$. Equation~\eqref{eq:overlap} keeps the specular point when that distance is at most $\alpha r_{\mathrm{gz}}$, and $\alpha=1$ places the estimate on the ring.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=stealth, font=\small]
+  % Kept: the estimate lies inside the ring.
+  \draw[thick] (0,0) circle (1.45);
+  \fill (0,0) circle (1.4pt) node[below left] {$\mathbf{x}_s$};
+  \draw[->, thick] (0,0) -- (0.55,-0.42);
+  \fill (0.55,-0.42) circle (1.5pt) node[below right=3pt] {$\mathbf{x}_s^{(d)}$};
+  \draw[dashed] (0,0) -- (-1.02,1.02);
+  \node[anchor=south east] at (-1.05,1.08) {$r_{\mathrm{gz}}$};
+  \node[font=\scriptsize, align=center] at (0,-2.05) {inside the ring: kept};
+
+  % Left out: the estimate lies outside the ring.
+  \begin{scope}[xshift=5.4cm]
+    \draw[thick] (0,0) circle (1.45);
+    \fill (0,0) circle (1.4pt) node[below left] {$\mathbf{x}_s$};
+    \draw[->, thick] (0,0) -- (1.85,0.55);
+    \fill (1.85,0.55) circle (1.5pt) node[above right] {$\mathbf{x}_s^{(d)}$};
+    \node[anchor=south] at (0.55,1.35) {$r_{\mathrm{gz}}$};
+    \node[font=\scriptsize, align=center] at (0.4,-2.05) {outside the ring: left out};
+  \end{scope}
+\end{tikzpicture}
+\caption{The overlap condition on the tangent plane at the chief specular point. The circle is the iso-delay ring of excess path $\tau_{\mathrm{gz}}$ and radius $r_{\mathrm{gz}}$. The arrow is the one-step estimate $\bm{\gamma}_d/h_\gamma$. The specular point is kept when the estimated deputy specular point lies inside that ring, which is equation~\eqref{eq:overlap} at $\alpha=1$.}
+\label{fig:overlap-test}
+\end{figure}
+\FloatBarrier

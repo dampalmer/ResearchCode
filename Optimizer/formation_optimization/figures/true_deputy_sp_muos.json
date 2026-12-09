@@ -1,0 +1,32 @@
+{
+  "constellation": "MUOS",
+  "design": {
+    "delta_lambda_km": 4.783904304316659,
+    "delta_ex": 4.865836024064594e-05,
+    "delta_ey": -0.0002604215051044358,
+    "delta_iy_km": -27.18147075358425,
+    "C_kappa": 0.9666926880041634,
+    "n_viable": 3843
+  },
+  "n": 3843,
+  "n_deputy_converged": 3843,
+  "C_sigddgi": 0.9666926880041634,
+  "C_true": 0.9781420765027322,
+  "R_cut": 0.8729197422999667,
+  "agreement": 0.9885506115014312,
+  "mean_R_sigma": 0.9774125920743252,
+  "mean_R_true": 0.984625726429005,
+  "median_sep_km": 17.878991198827183,
+  "overlap_newton_fail": 0,
+  "overlap_true_fail": 0,
+  "n_with_pairs": 3843,
+  "pair_visibility": {
+    "n_pairs": 45724,
+    "n_resolved_one": 17022,
+    "n_resolved_both": 27993,
+    "n_unresolved_neither": 0,
+    "n_unresolved_both": 709
+  },
+  "median_abs_R_diff": 0.0005231005893168161,
+  "catalog": "/home/dmpalmer/CYGNSS/Optimizer/formation_optimization/figures/true_deputy_sp_muos.npz"
+}
