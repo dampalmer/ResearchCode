@@ -54,7 +54,7 @@ Draws the local delay-Doppler model against the ellipsoid for the contour check 
 
 Loads the chief mean orbit. `load_chief` picks one of three sources from the command-line arguments.
 
-A CYGNSS number reads that spacecraft's L1 file for `CYGNSS_EPOCH_DATE` (default `20260110`, and `run_pipeline.py` sets this before import). The file name is `cygXX.ddmi.sYYYYMMDD-000000-eYYYYMMDD-235959.l1.power-brcs.a32.d33.nc` under `../CYGNSS_proximity_app/CYGNSS_data/raw_data`. Osculating elements from the onboard ECEF state are orbit-averaged from 19:15 UTC to 21:00 UTC. That average is the mean-line chief.
+A CYGNSS number selects a stored mean orbit. CYG01 and CYG02 are the 10 January 2026 orbits at 19:15 UTC. The L1 files are not opened. `CYGNSS_EPOCH_DATE` (default `20260110`, set by `run_pipeline.py` before import) is the calendar day of the pipeline epoch.
 
 `CHIEF_ELEMENTS` / `--chief-elements` is already the mean state at 19:15 UTC, in SI units on the command line: semimajor axis in metres and angles in radians. `run_pipeline.py` converts the kilometres and degrees typed in the input block. Eccentricity has to be in \([0, 1)\) and the semimajor axis has to be outside the Earth.
 
@@ -166,7 +166,7 @@ Marks the Orekit wrapper as a package. Import `propagate` or `runtime` from here
 
 ## `propagator_orekit/cygnss_onboard.py`
 
-Converts a CYGNSS L1 ECEF position and velocity into an inertial state and into TEME osculating elements. `unix_to_datetime` builds the UTC epoch, `ecef_to_eci_rv` rotates the onboard state, and `rv_to_osculating_coe_teme` returns the classical elements. `cygnss_chief.py` uses this for the mean-line average. The validation scripts use it to compare the onboard ephemeris with an Orekit propagation. Units in the L1 file are metres and metres per second.
+Converts a CYGNSS L1 ECEF position and velocity into an inertial state and into TEME osculating elements. `unix_to_datetime` builds the UTC epoch, `ecef_to_eci_rv` rotates the onboard state, and `rv_to_osculating_coe_teme` returns the classical elements. The validation scripts use it when they compare an onboard ephemeris with an Orekit propagation. The formation search does not call it. Units in an L1 file are metres and metres per second.
 
 ## `propagator_orekit/propagate.py`
 

@@ -47,7 +47,7 @@ The script then runs three stages:
 
 Set exactly one chief. Filling in more than one stops the script.
 
-- `CHIEF_SAT` is a CYGNSS spacecraft number. `1` is CYG01. The mean orbit is the average of that spacecraft's L1 position and velocity from 19:15 UTC to 21:00 UTC on `EPOCH_DATE`. The L1 file has to exist at `../CYGNSS_proximity_app/CYGNSS_data/raw_data/cygXX.ddmi.sYYYYMMDD-000000-eYYYYMMDD-235959.l1.power-brcs.a32.d33.nc`.
+- `CHIEF_SAT` is a CYGNSS spacecraft number. `1` is CYG01 and `2` is CYG02. Both use mean orbits stored in the code for 19:15 UTC on 10 January 2026. No L1 file is read.
 - `CHIEF_ELEMENTS` is the mean classical orbit at 19:15 UTC on `EPOCH_DATE`, as `(a_km, e, i_deg, raan_deg, argp_deg, M_deg)`.
 - `CHIEF_TLE` is a NORAD two-line element set, either the pair `(line1, line2)` or a path to a file that contains one. The mean elements are advanced from the TLE epoch to 19:15 UTC on `EPOCH_DATE` with the J2 secular rates in `j2_roe_core.py`.
 
@@ -113,4 +113,4 @@ The published refined designs, scored at \(\sigma = 0.338\), are:
 
 ## What the run needs on disk
 
-The interpreter is `propagator_orekit/.venv`. Orekit data live in `propagator_orekit/orekit-data`. A CYGNSS chief reads an L1 file from `../CYGNSS_proximity_app/CYGNSS_data/raw_data`. Transmitter states come from NORAD TLE catalogs. `tx_constellation_propagator.py` looks for those files under `../SOCRATES/orbit/42input`, in `Demo-design`, `TLE2InputFiles`, `Demo-space`, and `Demo-tower`.
+The interpreter is `propagator_orekit/.venv`. Orekit data live in `propagator_orekit/orekit-data`. Transmitter states come from NORAD TLE catalogs. `tx_constellation_propagator.py` looks for those files under `../SOCRATES/orbit/42input`, in `Demo-design`, `TLE2InputFiles`, `Demo-space`, and `Demo-tower`.

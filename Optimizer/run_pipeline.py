@@ -44,7 +44,8 @@ from types import SimpleNamespace
 CONSTELLATIONS = ["GPS"]
 
 # Chief orbit. Set exactly one of the three. The other two stay None.
-# A CYGNSS number uses that spacecraft's L1 mean orbit. 1 is CYG01.
+# A CYGNSS number uses the stored mean orbit. 1 is CYG01, 2 is CYG02.
+# The L1 files are not read.
 CHIEF_SAT = 1
 # Mean classical elements at EPOCH_DATE:
 #   (a_km, e, i_deg, raan_deg, argp_deg, M_deg)
@@ -53,7 +54,7 @@ CHIEF_ELEMENTS = None
 CHIEF_TLE = None
 
 # Epoch of the chief elements and of the transmitter catalogs, YYYYMMDD.
-# A CYGNSS chief also reads its L1 file from this day. The thesis uses 20260110.
+# The thesis epoch is 20260110. The stored CYGNSS orbits are for this day.
 EPOCH_DATE = "20260110"
 
 # Chief orbits in the scoring window. "repeat" uses the repeating space track

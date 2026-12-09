@@ -1,19 +1,19 @@
 """
 Chief initialization.
 
-A CYGNSS chief is the mean-line orbit of one spacecraft, from its L1 file.
-A general chief is mean classical elements at the pipeline epoch, or a NORAD
-TLE whose mean elements are advanced to that epoch. ``load_chief`` selects
-among the three from the command-line arguments.
+A CYGNSS number selects a stored mean orbit. CYG01 and CYG02 are the orbits
+averaged from the 10 January 2026 L1 states at 19:15 UTC. The L1 files
+themselves are not read. A general chief is mean classical elements at the
+pipeline epoch, or a NORAD TLE whose mean elements are advanced to that
+epoch. ``load_chief`` selects among the three from the command-line arguments.
 
-The chief mean-line elements are formed by orbit-averaging the osculating
-elements of a CYGNSS spacecraft's reported ECEF position/velocity over one
-orbit starting at ``EPOCH_UTC``. The same epoch defines the time origin for
-every propagation and transmitter ephemeris in the pipeline.
+``EPOCH_UTC`` is the time origin for every propagation and transmitter
+ephemeris in the pipeline.
 
 Environment:
-    CYGNSS_EPOCH_DATE=YYYYMMDD  Chief L1 day (default 20260110). Read at import
-                                so spawned BO workers inherit the parent epoch.
+    CYGNSS_EPOCH_DATE=YYYYMMDD  Calendar day of the pipeline epoch
+                                (default 20260110). Read at import so spawned
+                                workers inherit the parent epoch.
 """
 
 from __future__ import annotations
@@ -244,7 +244,7 @@ def chief_from_tle(line1: str, line2: str) -> ClassicalElements:
 
 
 def load_chief(args) -> ClassicalElements:
-    """Chief mean elements from a TLE, classical elements, or a CYGNSS L1 file."""
+    """Chief mean elements from a TLE, classical elements, or a stored CYGNSS orbit."""
     elements = getattr(args, "chief_elements", None)
     tle = getattr(args, "chief_tle", None)
     if elements is not None and tle is not None:
@@ -267,15 +267,34 @@ def chief_label(args, chief: ClassicalElements) -> str:
     return f"CYG{2 if sat is None else int(sat):02d}"
 
 
+# Mean classical elements at 19:15 UTC on 2026-01-10. Previously orbit-averaged
+# from the L1 position and velocity. The formation code uses these values and
+# does not open the L1 files.
+_STORED_CYGNSS_MEAN: dict[int, ClassicalElements] = {
+    1: ClassicalElements(
+        6793954.5591556635,
+        0.001454076389,
+        0.609841298729,
+        1.466375694777,
+        -2.460183534652,
+        -0.817584725586,
+    ),
+    2: ClassicalElements(
+        6784635.1707128445,
+        0.001446844457,
+        0.609831398423,
+        -4.427643150616,
+        -2.988848914321,
+        2.238779446486,
+    ),
+}
+
+
 def _load_cyg_mean_chief(sat_id: int) -> ClassicalElements:
-    start_unix = EPOCH_UTC.timestamp()
-    end_unix = MEAN_WINDOW_END_UTC.timestamp()
-    grid_unix = np.arange(start_unix, end_unix + 0.5 * 300.0, 300.0)
-    sat = _sample_on_grid(_load_sat_l1(int(sat_id)), grid_unix, MATCH_TOL_S)
-    if sat.time_unix.size < 10:
-        raise SystemExit(f"Not enough CYG{int(sat_id):02d} samples to form a mean-line chief.")
-    t_rel = sat.time_unix - sat.time_unix[0]
-    epoch = datetime.fromtimestamp(float(sat.time_unix[0]), tz=timezone.utc)
-    r_eci, v_eci = ecef_to_eci_rv(sat.time_unix, sat.pos_ecef_m, sat.vel_ecef_mps)
-    osc = rv_to_osculating_coe_teme(epoch, t_rel, r_eci, v_eci)
-    return _mean_elements_at_epoch(osc, t_rel, epoch_index=0)
+    stored = _STORED_CYGNSS_MEAN.get(int(sat_id))
+    if stored is None:
+        raise SystemExit(
+            f"CYG{int(sat_id):02d} has no stored mean orbit. "
+            "Pass classical elements or a TLE. The CYGNSS L1 files are not used."
+        )
+    return stored
