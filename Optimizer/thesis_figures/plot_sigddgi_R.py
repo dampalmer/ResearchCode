@@ -26,7 +26,7 @@ CATALOG = (
     / "figures"
     / "ambiguity_resolvability_cyg02_gps.csv"
 )
-OUT = ROOT / "Documentation" / "Thesis" / "graphics" / "sigddgi_R.png"
+OUT = ROOT / "outputs" / "sigddgi_R.png"
 # The expression has reached R = 0.99 by sigma = 1, so the axis stops
 # where the rise and the scatter are still visible.
 SIGMA_MAX = 1.2

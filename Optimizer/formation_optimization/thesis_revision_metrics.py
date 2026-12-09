@@ -61,7 +61,7 @@ X_GPS = np.array([1.361, -6.48e-5, -4.67e-6, -28.967], dtype=float)
 NAV_SIGMA_M = (10.0, 100.0, 1000.0)
 NAV_TRIALS = 24
 RNG_SEED = 21
-OUT_DIR = OPTIMIZER.parent / "Documentation" / "Thesis" / "graphics"
+OUT_DIR = OPTIMIZER.parent / "outputs"
 SUMMARY_PATH = HERE / "figures" / "thesis_revision_metrics.json"
 
 

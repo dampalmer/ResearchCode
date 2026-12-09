@@ -194,7 +194,8 @@ def main() -> None:
     ax.set_ylabel(r"surface distance along $\hat{\mathbf{g}}$, in units of $L_e$")
     fig.tight_layout()
 
-    out = Path("/home/dmpalmer/CYGNSS/Documentation/Thesis/graphics/ddgi_tangent_map.png")
+    out = Path(__file__).resolve().parents[2] / "outputs" / "ddgi_tangent_map.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=170)
     print(
         f"det H={DET_H:.3f}  chord y=({y_left:.2f}, {y_right:.2f})  "

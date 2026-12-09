@@ -30,9 +30,7 @@ from j2_roe_core import (  # noqa: E402
 
 FIG_PATH = (
     Path(__file__).resolve().parents[2]
-    / "Documentation"
-    / "Thesis"
-    / "graphics"
+    / "outputs"
     / "leo_roe_map_error.png"
 )
 DIST_CAP_KM = 100.0

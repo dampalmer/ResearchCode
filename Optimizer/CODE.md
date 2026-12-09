@@ -144,7 +144,7 @@ The Earth is the GRS80 ellipsoid. `find_specular_point` and `find_specular_point
 
 The three GPS checks that support the thesis revision figures: the 3.5-second sequential look, the contour-model breakdown, and a navigation-error rescore.
 
-All three use the CYG01 mean orbit, the GPS repeating-track catalog, \(\sigma_{\min} = 0.338\), overlap \(\alpha = 1\), and incidence at most 60 degrees. The sequential deputy is the same orbit 3.5 s ahead, pure along-track. The contour check compares the local quadratic path and the linear Doppler model with the path and Doppler on the ellipsoid. The navigation check holds the published GPS deputy and shifts its relative state, then recomputes \(C\). Outputs go to `figures/thesis_revision_metrics.json` and `.npz`, and the plots go to `../Documentation/Thesis/graphics`. The cutoffs are the published ones, hardcoded. Regenerating the figures does not rerun the search.
+All three use the CYG01 mean orbit, the GPS repeating-track catalog, \(\sigma_{\min} = 0.338\), overlap \(\alpha = 1\), and incidence at most 60 degrees. The sequential deputy is the same orbit 3.5 s ahead, pure along-track. The contour check compares the local quadratic path and the linear Doppler model with the path and Doppler on the ellipsoid. The navigation check holds the published GPS deputy and shifts its relative state, then recomputes \(C\). Outputs go to `figures/thesis_revision_metrics.json` and `.npz`, and the plots go to the repository `outputs` folder. The cutoffs are the published ones, hardcoded. Regenerating the figures does not rerun the search.
 
 ## `formation_optimization/true_deputy_specular.py`
 
@@ -152,7 +152,7 @@ The accuracy check of the fast \(\sigma\) score against a deputy specular-point 
 
 For each published refined design (GPS, MUOS, Starlink) it solves the deputy specular point of every chief catalog event and scores the chief ambiguity pairs on that geometry. The deputy sees a surface point when the excess path measured from the deputy specular point is at most the overlap-ring path. A pair with neither point visible is unresolved. A pair with exactly one point visible is resolved. A pair with both visible is resolved when the deputy path differs by at least one delay bin or the deputy Doppler differs by at least 500 Hz. An event counts as truly resolved when the resolved fraction of its pairs is at least \(R(0.338)\) and the true specular separation stays inside the overlap ring.
 
-`SIGMA_MIN`, `OVERLAP_ALPHA`, and the three `CASES` paths are hardcoded to the published `k0.338` designs. This script does not read `run_pipeline.py`. It writes `figures/true_deputy_sp_*.json` and `.npz` and the thesis figures `sim_cyg01_{gps,muos,starlink}_true_specular.png`. A full Starlink pass is large. Run it only when those comparison files need to be rebuilt. The chief and deputy trajectories in this check are Orekit.
+`SIGMA_MIN`, `OVERLAP_ALPHA`, and the three `CASES` paths are hardcoded to the published `k0.338` designs. This script does not read `run_pipeline.py`. It writes `figures/true_deputy_sp_*.json` and `.npz`, and `sim_cyg01_{gps,muos,starlink}_true_specular.png` in the repository `outputs` folder. A full Starlink pass is large. Run it only when those comparison files need to be rebuilt. The chief and deputy trajectories in this check are Orekit.
 
 ## `j2_roe_core.py`
 
@@ -196,7 +196,7 @@ The formation-design entry. The `Inputs` block and the three stages are document
 
 ## `thesis_figures/plot_ddgi_tangent.py`
 
-Draws the tangent-plane schematic used to derive \(R(\sigma)\). Lengths are in units of \(L_e = \sqrt{\delta\tau / h_e}\). Iso-delay contours come from the quadratic excess-path model, including a cross-curvature so the ellipses are rotated relative to the \((\eta, y)\) axes. Iso-Doppler lines are constant \(\eta\). The picture is that model. It is not a measured pass. The output is a thesis graphic.
+Draws the tangent-plane schematic used to derive \(R(\sigma)\). Lengths are in units of \(L_e = \sqrt{\delta\tau / h_e}\). Iso-delay contours come from the quadratic excess-path model, including a cross-curvature so the ellipses are rotated relative to the \((\eta, y)\) axes. Iso-Doppler lines are constant \(\eta\). The picture is that model. It is not a measured pass. The figure is written to `outputs/ddgi_tangent_map.png`.
 
 ## `thesis_figures/plot_dof_effects.py`
 
@@ -208,11 +208,11 @@ Pairwise slices of the distance-feasible set. For each pair among \((\delta\lamb
 
 ## `thesis_figures/plot_roe_map_error.py`
 
-Position error of the first-order relative-element map against the separation of two absolute orbits. The chief is the mean orbit of CYGNSS spacecraft 1. The figure itself does not name the spacecraft. One relative element is stepped at a time. The linear map is the near-circular form with the along-track drift term set to zero, because the comparison is instantaneous. The reference is the Hill-frame separation of the two inertial states. Use it to see where that linear map stops matching the element-wise truth.
+Position error of the first-order relative-element map against the separation of two absolute orbits. The chief is the mean orbit of CYGNSS spacecraft 1. The figure itself does not name the spacecraft. One relative element is stepped at a time. The linear map is the near-circular form with the along-track drift term set to zero, because the comparison is instantaneous. The reference is the Hill-frame separation of the two inertial states. The figure is written to `outputs/leo_roe_map_error.png`. Use it to see where that linear map stops matching the element-wise truth.
 
 ## `thesis_figures/plot_sigddgi_R.py`
 
-Plots measured resolved fraction against \(\sigma\) for one GPS catalog, with the analytic \(R(\sigma)\) curve on top. Each row of that catalog is one specular point. The index stored in the file is \(\sigma\) at the quarter-chip bin, and \(R\) is the fraction of the chief ambiguity pairs the deputy resolves there. The curve uses 12 bins, one ring on each. No threshold line is drawn. The curve function here is a local copy of the sum in `formation_optimization/signal_models.py`.
+Plots measured resolved fraction against \(\sigma\) for one GPS catalog, with the analytic \(R(\sigma)\) curve on top. Each row of that catalog is one specular point. The index stored in the file is \(\sigma\) at the quarter-chip bin, and \(R\) is the fraction of the chief ambiguity pairs the deputy resolves there. The curve uses 12 bins, one ring on each. No threshold line is drawn. The curve function here is a local copy of the sum in `formation_optimization/signal_models.py`. The figure is written to `outputs/sigddgi_R.png`.
 
 ## `tx_constellation_propagator.py`
 

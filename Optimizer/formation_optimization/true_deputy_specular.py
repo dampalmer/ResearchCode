@@ -55,7 +55,7 @@ N_AZ = 360
 N_BISECT = 22
 CHUNK = 250
 FIG_DIR = HERE / "figures"
-OUT_DIR = OPTIMIZER.parent / "Documentation" / "Thesis" / "graphics"
+OUT_DIR = OPTIMIZER.parent / "outputs"
 CASES = {
     "GPS": FIG_DIR / "refine_orekit_Ck0.338_o1_gps_refine_r90_gps_best.json",
     "MUOS": FIG_DIR / "refine_orekit_Ck0.338_o1_muos_refine_map180_muos_dmin_best.json",
